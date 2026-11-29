@@ -23,6 +23,7 @@ return [
     'action_view' => 'عرض',
     'action_print' => 'طباعة',
     'action_download_pdf' => 'PDF',
+    'pdf_render_failed' => 'تعذر إنشاء ملف PDF. يرجى المحاولة مرة أخرى.',
     'action_more' => 'خيارات',
     'pay' => 'دفع',
     'cancel' => 'إلغاء',

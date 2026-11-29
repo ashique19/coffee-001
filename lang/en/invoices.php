@@ -22,6 +22,7 @@ return [
     'action_view' => 'View',
     'action_print' => 'Print',
     'action_download_pdf' => 'PDF',
+    'pdf_render_failed' => 'Could not generate PDF. Please try again.',
     'action_more' => 'Actions',
     'pay' => 'Pay',
     'cancel' => 'Cancel',
