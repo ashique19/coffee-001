@@ -184,9 +184,14 @@
                             </a>
 
                             {{-- PDF --}}
+                            @php
+                                $safePdfNum = preg_replace('/[^A-Za-z0-9._-]+/', '-', $invoice->document_number ?: $invoice->displayNumber()) ?: 'invoice';
+                            @endphp
                             <a
-                                href="{{ route('admin.invoices.pdf', [$invoice]) }}"
-                                download="invoice-{{ $invoice->displayNumber() }}.pdf"
+                                href="{{ route('admin.invoices.pdf', ['invoice' => $invoice, 'locale' => app()->getLocale()]) }}"
+                                target="_blank"
+                                rel="noopener"
+                                download="invoice-{{ $safePdfNum }}.pdf"
                                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start hover:bg-[var(--app-surface-hover,#f1f5f9)]"
                                 role="menuitem"
                                 data-testid="menu-pdf-{{ $invoice->id }}"

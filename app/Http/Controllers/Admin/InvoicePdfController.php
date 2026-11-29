@@ -12,6 +12,7 @@ use App\Support\Invoicing\InvoicePrintSheet;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 
 class InvoicePdfController extends Controller
@@ -68,11 +69,18 @@ class InvoicePdfController extends Controller
 
         $docNum = $invoice->document_number ?: $invoice->displayNumber();
         $safe = preg_replace('/[^A-Za-z0-9._-]+/', '-', $docNum) ?: 'invoice';
+        $filename = 'invoice-'.$safe.'.pdf';
         $output = $dompdf->output();
+
+        $disposition = HeaderUtils::makeDisposition(
+            HeaderUtils::DISPOSITION_ATTACHMENT,
+            $filename,
+            $safe.'.pdf'
+        );
 
         return response($output, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.$safe.'.pdf"; filename*="UTF-8\'\''.$safe.'.pdf"',
+            'Content-Disposition' => $disposition,
             'Content-Length' => strlen($output),
             'Cache-Control' => 'private, no-store',
         ]);
