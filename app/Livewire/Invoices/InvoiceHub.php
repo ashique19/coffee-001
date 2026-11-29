@@ -273,7 +273,7 @@ class InvoiceHub extends Component
                     'payment_method' => $method,
                     'paid_at' => now(),
                 ])->save();
-                app(LoyaltyService::class)->earnForPaidOrder($order->fresh());
+                app(\App\Services\Loyalty\LoyaltyService::class)->earnForPaidOrder($order->fresh());
             }
         }
 
