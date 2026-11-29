@@ -14,6 +14,7 @@ return [
     'action_download_pdf' => 'PDF',
     'action_more' => 'অপশন',
     'pay' => 'পেমেন্ট',
+    'cancel' => 'বাতিল',
     'cancelled' => 'বাতিল',
     'pay_invoice' => 'ইনভয়েস পেমেন্ট',
     'cancel_invoice' => 'ইনভয়েস বাতিল',

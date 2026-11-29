@@ -584,6 +584,12 @@ class BusinessSettings extends Component
             ? $result['request_id']
             : null;
 
+        if (! empty($result['card']['environment']) && ($result['ok'] ?? false)) {
+            $settings = $tenant->settings ?? [];
+            data_set($settings, 'zheart.environment', strtolower((string) $result['card']['environment']));
+            $tenant->forceFill(['settings' => $settings])->save();
+        }
+
         if (($result['severity'] ?? 'error') === 'ok') {
             $this->toastSuccess($result['message']);
         } elseif (($result['severity'] ?? 'error') === 'warn') {

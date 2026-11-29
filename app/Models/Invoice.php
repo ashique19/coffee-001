@@ -308,6 +308,10 @@ class Invoice extends Model
                 $payload['zheart_reporting_status'] = $signed['reporting_status'];
             }
 
+            if (! empty($signed['environment'])) {
+                $payload['zheart_environment'] = $signed['environment'];
+            }
+
             if (! empty($signed['message'])) {
                 $payload['zheart_last_error'] = (string) $signed['message'];
             } elseif (($signed['outcome'] ?? null) === ZHeartSubmissionOutcome::ACCEPTED) {

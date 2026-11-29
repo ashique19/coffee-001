@@ -22,6 +22,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use App\Livewire\Concerns\ResolvesBusinessContext;
 
 #[Layout('layouts.pos')]
@@ -31,6 +32,7 @@ class MenuManager extends Component
     use AuthorizesRequests;
     use DispatchesToasts;
     use ValidatesFieldsLive;
+    use WithFileUploads;
 
 
     public string $tab = 'products';
@@ -79,6 +81,8 @@ class MenuManager extends Component
     public ?int $productCategoryId = null;
 
     public string $productImageUrl = '';
+
+    public $productImageUpload = null;
 
     public string $productPriceInput = '';
 
@@ -245,6 +249,7 @@ class MenuManager extends Component
             'productDescriptionBn' => ['nullable', 'string', 'max:2000'],
             'productCategoryId' => ['nullable', 'integer'],
             'productImageUrl' => ['nullable', 'string', 'max:255'],
+            'productImageUpload' => ['nullable', 'image', 'max:5120'],
             'productPriceInput' => ['required', 'numeric', 'min:0'],
             'productVatRate' => ['required', 'numeric', 'min:0', 'max:100'],
             'productActive' => ['boolean'],
@@ -253,6 +258,21 @@ class MenuManager extends Component
             'productModifierIds' => ['array'],
             'productItemType' => ['required', Rule::in(array_map(fn (ProductItemType $t) => $t->value, ProductItemType::cases()))],
         ]);
+
+        if ($this->productImageUpload !== null) {
+            $dir = public_path('images/products');
+            if (! \Illuminate\Support\Facades\File::isDirectory($dir)) {
+                \Illuminate\Support\Facades\File::makeDirectory($dir, 0755, true, true);
+            }
+            $ext = strtolower($this->productImageUpload->getClientOriginalExtension() ?: 'webp');
+            if (! in_array($ext, ['webp', 'png', 'jpg', 'jpeg'], true)) {
+                $ext = 'webp';
+            }
+            $filename = 'prod-' . substr(hash('sha256', $this->productImageUpload->getRealPath() . microtime(true)), 0, 12) . '.' . $ext;
+            $contents = file_get_contents($this->productImageUpload->getRealPath());
+            \Illuminate\Support\Facades\File::put($dir . DIRECTORY_SEPARATOR . $filename, $contents);
+            $validated['productImageUrl'] = 'images/products/' . $filename;
+        }
 
         $priceEx = $this->priceMode === 'inc'
             ? VatPricing::exFromInc((float) $validated['productPriceInput'], (float) $validated['productVatRate'])
@@ -324,6 +344,12 @@ class MenuManager extends Component
         $product = $this->productQuery()->findOrFail($id);
         $product->update(['show_on_menu' => ! $product->show_on_menu]);
         $this->toastSuccess(__('catalog.saved_product'));
+    }
+
+    public function removeProductImage(): void
+    {
+        $this->productImageUrl = '';
+        $this->productImageUpload = null;
     }
 
     public function startModifier(?int $id = null): void
@@ -548,6 +574,7 @@ class MenuManager extends Component
         $this->productDescriptionBn = '';
         $this->productCategoryId = null;
         $this->productImageUrl = '';
+        $this->productImageUpload = null;
         $this->productPriceInput = '';
         $this->productVatRate = 15.0;
         $this->productActive = true;

@@ -69,10 +69,15 @@ final class InvoiceSubmissionStatus
         }
 
         if ($skip === 'submit_disabled' || ($outcome === null && ! config('zheart.auto_submit_signed'))) {
+            $env = self::resolveEnvironment($invoice);
+            $isSimulation = $env === 'simulation';
+
             return self::pack(
-                key: 'sandbox',
+                key: $isSimulation ? 'simulation' : 'sandbox',
                 tone: 'sandbox',
-                title: __('pos.receipt_status_sandbox_title'),
+                title: $isSimulation
+                    ? __('pos.receipt_status_simulation_title')
+                    : __('pos.receipt_status_sandbox_title'),
                 detail: __('pos.receipt_status_sandbox_detail'),
             );
         }
@@ -133,6 +138,27 @@ final class InvoiceSubmissionStatus
         }
 
         return $invoice->document_type->value === 'simplified';
+    }
+
+    public static function resolveEnvironment(?Invoice $invoice = null): string
+    {
+        $payloadEnv = $invoice?->payload['zheart_environment'] ?? null;
+        if (is_string($payloadEnv) && trim($payloadEnv) !== '') {
+            return strtolower(trim($payloadEnv));
+        }
+
+        $business = \App\Business\BusinessContext::get() ?? \App\Models\BusinessSetting::singleton();
+        $storedEnv = data_get($business?->settings, 'zheart.environment');
+        if (is_string($storedEnv) && trim($storedEnv) !== '') {
+            return strtolower(trim($storedEnv));
+        }
+
+        $configEnv = config('zheart.environment');
+        if (is_string($configEnv) && trim($configEnv) !== '') {
+            return strtolower(trim($configEnv));
+        }
+
+        return 'simulation';
     }
 
     /**

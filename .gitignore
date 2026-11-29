@@ -21,6 +21,8 @@ boost.json
 /public/hot
 /public/storage
 /public/img/tenants
+/public/images/products/*
+!/public/images/products/.gitkeep
 /storage/*.key
 /storage/pail
 /database/*.sqlite

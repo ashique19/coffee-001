@@ -144,6 +144,7 @@ return [
     'receipt_payment_success' => 'Payment recorded',
     'receipt_payment_success_hint' => 'Print or save the receipt for the customer.',
     'receipt_status_sandbox_title' => 'Sandbox — not reported',
+    'receipt_status_simulation_title' => 'Simulation — not reported',
     'receipt_status_sandbox_detail' => 'Demo or simulation mode. This invoice is not cleared with signing service.',
     'receipt_status_not_reported_title' => 'Not reported to signing service',
     'receipt_status_not_reported_detail' => 'Reporting is pending or unavailable. Do not treat as compliance proof.',

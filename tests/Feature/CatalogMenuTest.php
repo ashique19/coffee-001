@@ -63,3 +63,60 @@ it('creates categories via livewire', function () {
         ->where('name_en', 'Pastries')
         ->exists())->toBeTrue();
 });
+
+it('toggles product homepage and menu visibility switches', function () {
+    $product = Product::query()->firstOrFail();
+
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(MenuManager::class)
+        ->call('toggleProductShowOnHomepage', $product->id);
+
+    expect($product->fresh()->show_on_homepage)->toBeTrue();
+
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(MenuManager::class)
+        ->call('toggleProductShowOnMenu', $product->id);
+
+    expect($product->fresh()->show_on_menu)->toBeFalse();
+});
+
+it('opens and closes ingredients modal with close button state', function () {
+    $product = Product::query()->firstOrFail();
+
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(MenuManager::class)
+        ->assertSet('showIngredientsModal', false)
+        ->call('openProductIngredients', $product->id)
+        ->assertSet('showIngredientsModal', true)
+        ->assertSeeHtml('data-testid="close-ingredients-modal"')
+        ->set('showIngredientsModal', false)
+        ->assertSet('showIngredientsModal', false);
+});
+
+it('supports uploading and removing product images in catalog modal', function () {
+    \Illuminate\Support\Facades\Storage::fake('public');
+    $file = \Illuminate\Http\UploadedFile::fake()->image('latte-art.webp', 600, 600);
+
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(MenuManager::class)
+        ->call('startProduct')
+        ->set('productNameEn', 'Caramel Macchiato')
+        ->set('productNameAr', 'كراميل ماكياتو')
+        ->set('productPriceInput', '25.00')
+        ->set('productImageUpload', $file)
+        ->call('saveProduct');
+
+    $product = Product::query()->where('name_en', 'Caramel Macchiato')->firstOrFail();
+    expect($product->image_url)->toStartWith('images/products/');
+
+    // Test removing image
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(MenuManager::class)
+        ->call('startProduct', $product->id)
+        ->assertSet('productImageUrl', $product->image_url)
+        ->call('removeProductImage')
+        ->assertSet('productImageUrl', null)
+        ->call('saveProduct');
+
+    expect($product->fresh()->image_url)->toBeNull();
+});

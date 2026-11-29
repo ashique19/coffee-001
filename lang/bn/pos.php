@@ -45,4 +45,7 @@ return [
         'pay' => 'পেমেন্ট',
         'add_discount' => 'ডিসকাউন্ট যোগ করুন',
     ],
+    'receipt_status_sandbox_title' => 'স্যান্ডবক্স — রিপোর্ট করা হয়নি',
+    'receipt_status_simulation_title' => 'সিমুলেশন — রিপোর্ট করা হয়নি',
+    'receipt_status_sandbox_detail' => 'ডেমো বা সিমুলেশন মোড। এই ইনভয়েসটি signing service দ্বারা অনুমোদিত নয়।',
 ];

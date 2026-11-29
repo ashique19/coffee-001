@@ -64,6 +64,10 @@ final class ZHeartInvoiceSigningGateway implements InvoiceSigningGateway
 
         $mapped = $this->mapZatcaSubmissionResponse($result, $request->invoiceUuid, $autoSubmitSigned);
         $mapped['submission_skip_reason'] = $submissionSkipReason;
+        $mapped['environment'] = strtolower((string) (
+            data_get($request->business->settings, 'zheart.environment')
+            ?? config('zheart.environment', 'simulation')
+        ));
 
         return $mapped;
     }

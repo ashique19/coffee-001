@@ -446,7 +446,7 @@
     "isEntry": true
   },
   "resources/css/app.css": {
-    "file": "assets/app-DQXTcF0x.css",
+    "file": "assets/app-Cj9KPZ0Y.css",
     "name": "app",
     "names": [
       "app.css"
@@ -564,7 +564,7 @@
     "isEntry": true
   },
   "resources/css/invoice-print.css": {
-    "file": "assets/invoice-print-CEsfrXu6.css",
+    "file": "assets/invoice-print-PsA2yRVy.css",
     "name": "invoice-print",
     "names": [
       "invoice-print.css"
@@ -588,7 +588,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-CksFe5Z7.js",
+    "file": "assets/app-H8VUmVoA.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

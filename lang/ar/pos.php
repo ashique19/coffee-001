@@ -142,6 +142,7 @@ return [
     'receipt_payment_success' => 'تم تسجيل الدفع',
     'receipt_payment_success_hint' => 'اطبع أو احفظ الإيصال للعميل.',
     'receipt_status_sandbox_title' => 'بيئة تجريبية — غير مُبلَّغ',
+    'receipt_status_simulation_title' => 'محاكاة — غير مُبلَّغ',
     'receipt_status_sandbox_detail' => 'وضع تجريبي. هذه الفاتورة غير معتمدة لدى signing service.',
     'receipt_status_not_reported_title' => 'غير مُبلَّغ إلى signing service',
     'receipt_status_not_reported_detail' => 'الإبلاغ معلق أو غير متاح. لا يُعتبر إثبات امتثال.',

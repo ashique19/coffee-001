@@ -2,6 +2,7 @@
 
 return [
     'title' => 'इनवॉइस',
+    'cancel' => 'रद्द करें',
     'nav' => 'इनवॉइस',
     'nav_issue_standard' => 'स्टैंडर्ड इनवॉइस',
     'nav_issue_simplified' => 'नया इनवॉइस',

@@ -25,6 +25,7 @@ return [
     'action_download_pdf' => 'PDF',
     'action_more' => 'خيارات',
     'pay' => 'دفع',
+    'cancel' => 'إلغاء',
     'cancelled' => 'ملغاة',
     'pay_invoice' => 'دفع الفاتورة',
     'cancel_invoice' => 'إلغاء الفاتورة',

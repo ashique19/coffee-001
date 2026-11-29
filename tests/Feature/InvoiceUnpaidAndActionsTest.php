@@ -131,3 +131,49 @@ it('serves pdf download from admin invoices pdf route', function () {
     expect($response->headers->get('content-type'))->toBe('application/pdf')
         ->and($response->getContent())->toContain('%PDF-');
 });
+
+it('renders correct cancel button text in pay and cancel modals', function () {
+    $orders = app(\App\Services\Pos\PosOrderService::class);
+    $checkout = app(\App\Services\Pos\PosCheckoutService::class);
+    $order = $orders->openOrder($this->branch, $this->cashier);
+    $orders->addProduct($order, $this->product, 1);
+    $unpaidOrder = $checkout->checkoutUnpaid($order, $this->cashier);
+    $invoice = $unpaidOrder->invoice;
+
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(InvoiceHub::class)
+        ->call('openPayModal', $invoice->id)
+        ->assertSeeHtml('data-testid="cancel-pay-btn"')
+        ->assertSee('Cancel')
+        ->assertDontSee('common.cancel')
+        ->call('closePayModal')
+        ->call('openCancelModal', $invoice->id)
+        ->assertSeeHtml('data-testid="dismiss-cancel-btn"')
+        ->assertSee('Cancel')
+        ->assertDontSee('common.cancel');
+});
+
+it('displays simulation not reported when zheart is set to simulation mode', function () {
+    $orders = app(\App\Services\Pos\PosOrderService::class);
+    $checkout = app(\App\Services\Pos\PosCheckoutService::class);
+    $order = $orders->openOrder($this->branch, $this->cashier);
+    $orders->addProduct($order, $this->product, 1);
+    $unpaidOrder = $checkout->checkoutUnpaid($order, $this->cashier);
+    $invoice = $unpaidOrder->invoice;
+
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(InvoiceHub::class)
+        ->assertSee('Simulation — not reported')
+        ->assertDontSee('Sandbox — not reported');
+
+    // When an invoice has sandbox environment:
+    \App\Models\Invoice::withoutEvents(function () use ($invoice) {
+        $payload = $invoice->payload ?? [];
+        $payload['zheart_environment'] = 'sandbox';
+        $invoice->forceFill(['payload' => $payload])->save();
+    });
+
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(InvoiceHub::class)
+        ->assertSee('Sandbox — not reported');
+});

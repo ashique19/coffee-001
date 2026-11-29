@@ -24,5 +24,7 @@ return [
       FILTER_VALIDATE_BOOL
   ),
 
+  'environment' => env('ZHEART_ENVIRONMENT', 'simulation'),
+
   'allow_seller_override' => filter_var(env('ZHEART_ALLOW_SELLER_OVERRIDE', false), FILTER_VALIDATE_BOOL),
 ];

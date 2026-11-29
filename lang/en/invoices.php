@@ -24,6 +24,7 @@ return [
     'action_download_pdf' => 'PDF',
     'action_more' => 'Actions',
     'pay' => 'Pay',
+    'cancel' => 'Cancel',
     'cancelled' => 'Cancelled',
     'pay_invoice' => 'Pay invoice',
     'cancel_invoice' => 'Cancel invoice',

@@ -50,7 +50,7 @@
                             @class([
                                 'pos-status-pill',
                                 'pos-status-pill--paid' => in_array($status['key'], ['accepted', 'submitted', 'signed'], true),
-                                'pos-status-pill--refunded' => in_array($status['key'], ['none', 'not_reported', 'sandbox', 'integration_off'], true),
+                                'pos-status-pill--refunded' => in_array($status['key'], ['none', 'not_reported', 'sandbox', 'simulation', 'integration_off'], true),
                                 'pos-status-pill--open' => $status['key'] === 'retry',
                                 'pos-status-pill--cancelled' => $status['key'] === 'rejected',
                             ])
@@ -307,8 +307,8 @@
                     </div>
 
                     <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" class="tap-action-muted min-h-11 px-4 text-sm" wire:click="closePayModal()">
-                            {{ __('common.cancel') ?: 'Cancel' }}
+                        <button type="button" class="tap-action-muted min-h-11 px-4 text-sm" wire:click="closePayModal()" data-testid="cancel-pay-btn">
+                            {{ __('invoices.cancel') }}
                         </button>
                         <button type="button" class="tap-action-primary min-h-11 px-5 text-sm font-semibold" wire:click="confirmPay" data-testid="confirm-pay-btn">
                             {{ __('invoices.pay') }}
@@ -342,8 +342,8 @@
                     </div>
 
                     <div class="flex justify-end gap-2 pt-2">
-                        <button type="button" class="tap-action-muted min-h-11 px-4 text-sm" wire:click="closeCancelModal()">
-                            {{ __('common.cancel') ?: 'Back' }}
+                        <button type="button" class="tap-action-muted min-h-11 px-4 text-sm" wire:click="closeCancelModal()" data-testid="dismiss-cancel-btn">
+                            {{ __('invoices.cancel') }}
                         </button>
                         <button type="button" class="tap-action-primary min-h-11 px-5 text-sm font-semibold bg-red-600 hover:bg-red-700 text-white" wire:click="confirmCancel" data-testid="confirm-cancel-btn">
                             {{ __('invoices.cancelled') }}

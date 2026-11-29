@@ -18,6 +18,11 @@
     .invoice-print-sheet--cash.invoice-cash80 .invoice-print-ar {
         font-family: "{{ $fontAr }}", "{{ $font }}", sans-serif;
     }
+    .invoice-print-sheet--cash.invoice-cash80 .invoice-cash80__label-ar {
+        text-align: right;
+        direction: rtl;
+        unicode-bidi: isolate;
+    }
 </style>
 <div class="invoice-print-root invoice-print-sheet invoice-print-sheet--cash invoice-cash80" data-invoice-print data-auto-print="{{ ($autoPrint ?? request()->boolean('autoprint')) ? '1' : '0' }}" data-document-number="{{ $t['document_number'] }}">
 
@@ -93,7 +98,7 @@
             <div class="invoice-cash80__row">
                 <span class="invoice-cash80__label">Date &amp; time</span>
                 <span class="invoice-cash80__value invoice-print-bidi-value" dir="ltr">{{ $t['issue_datetime_print'] ?? trim(($t['issue_date'] ?? '').' '.($t['issue_time'] ?? '')) }}</span>
-                <span class="invoice-cash80__label-ar invoice-print-ar" dir="rtl">التاريخ والوقت</span>
+                <span class="invoice-cash80__label-ar invoice-print-ar" dir="rtl" lang="ar">التاريخ والوقت</span>
             </div>
         @endif
         @if ($cash['customer_name'])

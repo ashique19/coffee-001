@@ -191,3 +191,24 @@ it('keeps the toolbar out of the printed receipt', function () {
         ->toMatch('/@media print\s*\{\s*\.no-print\s*\{\s*display:\s*none !important;/')
         ->toContain('width: var(--cash80-width);');
 });
+
+it('renders date & time row with rtl arabic label and right-aligned arabic css', function () {
+    $order = seedDemoPaidPosOrder();
+    $invoice = $order->invoice()->firstOrFail();
+
+    $html = (string) $this->actingAs($this->owner, 'tenant')
+        ->get(route('admin.invoices.print', ['invoice' => $invoice, 'layout' => 'cash', 'locale' => 'en']))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('Date &amp; time')
+        ->toContain('dir="rtl"')
+        ->toContain('التاريخ والوقت')
+        ->toContain('.invoice-print-sheet--cash.invoice-cash80 .invoice-cash80__label-ar');
+
+    $css = file_get_contents(resource_path('css/invoice-print.css'));
+    expect($css)
+        ->toContain('.invoice-cash80__label-ar {')
+        ->toMatch('/\.invoice-cash80__label-ar\s*\{[^}]*text-align:\s*right;[^}]*direction:\s*rtl;/');
+});
