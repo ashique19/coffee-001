@@ -343,3 +343,18 @@ it('normalizes legacy bengali credit reason to clean english in print sheet', fu
     $sheet = InvoicePrintSheet::forInvoice($creditNote, null, BusinessSetting::singleton());
     expect($sheet['credit_details']['reason'])->toBe("Sales return for invoice {$invoice->document_number}");
 });
+
+it('shapes arabic text for dompdf and strips web font overrides', function () {
+    $shaped = \App\Support\Invoicing\ArabicPdfShaper::shapeText('فاتورة ضريبية مبسطة');
+    expect($shaped)->toMatch('/[\x{FE80}-\x{FEFC}]/u');
+
+    $wrapped = \App\Support\Invoicing\DocumentPdfRenderer::wrapHtml(
+        '<style>.invoice-print-ar { font-family: "Tajawal", sans-serif; }</style><div class="invoice-print-ar">الإجمالي</div>'
+    );
+    expect($wrapped)
+        ->not->toContain('Tajawal')
+        ->not->toContain('<?xml')
+        ->toContain('DejaVu Sans');
+    expect(html_entity_decode($wrapped, ENT_QUOTES | ENT_HTML5, 'UTF-8'))
+        ->toMatch('/[\x{FE80}-\x{FEFC}]/u');
+});

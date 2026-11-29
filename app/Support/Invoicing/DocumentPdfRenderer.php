@@ -59,7 +59,9 @@ final class DocumentPdfRenderer
     public static function wrapHtml(string $html): string
     {
         $body = self::stripExternalDocumentAssets(
-            self::inlineSarSymbolsForPdf($html)
+            ArabicPdfShaper::shapeHtml(
+                self::inlineSarSymbolsForPdf($html)
+            )
         );
 
         $wrapped = '<!DOCTYPE html><html><head><meta charset="utf-8"><style>'
@@ -99,23 +101,51 @@ final class DocumentPdfRenderer
 
     private static function receiptPdfCss(): string
     {
-        return 'body { font-family: "DejaVu Sans", sans-serif; font-size: 11px; margin: 0; padding: 12px; color: #1e293b; line-height: 1.4; }'
-            .'table { width: 100%; border-collapse: collapse; margin-top: 6px; }'
-            .'th, td { padding: 3px 2px; text-align: left; }'
-            .'.text-end { text-align: right !important; }'
-            .'.text-center { text-align: center !important; }'
+        return '@page { margin: 4mm; }'
+            .'html, body, .invoice-print-root, .invoice-print-root * { font-family: "DejaVu Sans", dejavusans, sans-serif !important; box-sizing: border-box; }'
+            .'body { font-size: 8.5px; margin: 0; padding: 4px; color: #1e293b; line-height: 1.35; }'
             .'.invoice-print-toolbar, .no-print { display: none !important; }'
-            .'.invoice-cash80__qr { text-align: center; margin: 10px 0; }'
-            .'.invoice-cash80__qr img { max-width: 140px; height: auto; }'
-            .'.invoice-cash80__row { clear: both; overflow: hidden; margin-bottom: 4px; }'
-            .'.invoice-cash80__label { float: left; }'
-            .'.invoice-cash80__value { float: right; }'
-            .'.invoice-cash80__discount-row { color: #b91c1c; font-weight: bold; }'
-            .'.invoice-cash80__rule { border-top: 1px dashed #cbd5e1; margin: 8px 0; clear: both; }'
-            .'.invoice-cash80__header, .invoice-cash80__seller { text-align: center; margin-bottom: 8px; }'
-            .'.invoice-cash80__brand-en, .invoice-cash80__seller-name { font-size: 13px; font-weight: bold; }'
-            .'.invoice-cash80__brand-ar { font-size: 12px; font-weight: bold; }'
-            .'.invoice-cash80__footer { text-align: center; font-size: 10px; margin-top: 8px; color: #64748b; }';
+            .'.invoice-cash80__seller { text-align: center; margin-bottom: 6px; }'
+            .'.invoice-cash80__seller-name { font-size: 11px; font-weight: bold; line-height: 1.3; }'
+            .'.invoice-cash80__seller-name--ar { font-size: 10px; font-weight: bold; margin-top: 1px; }'
+            .'.invoice-cash80__seller-address, .invoice-cash80__seller-ar { font-size: 7.5px; color: #475569; margin-top: 2px; line-height: 1.3; }'
+            .'.invoice-cash80__seller-ids { margin-top: 4px; }'
+            .'.invoice-cash80__qr { text-align: center; margin: 6px 0; }'
+            .'.invoice-cash80__qr img { width: 105px; height: 105px; }'
+            .'.invoice-cash80__title { text-align: center; margin: 4px 0; }'
+            .'.invoice-cash80__title-en { display: block; font-size: 10.5px; font-weight: bold; letter-spacing: 0.3px; }'
+            .'.invoice-cash80__title-ar { display: block; font-size: 9.5px; font-weight: bold; margin-top: 2px; }'
+            .'.invoice-cash80__rule { border-top: 1px dashed #94a3b8; margin: 5px 0; height: 0; clear: both; }'
+            .'.invoice-cash80__row { display: table; width: 100%; table-layout: fixed; margin-bottom: 2px; font-size: 8px; }'
+            .'.invoice-cash80__row > span { display: table-cell; vertical-align: top; word-wrap: break-word; }'
+            .'.invoice-cash80__label { width: 32%; text-align: left; color: #475569; }'
+            .'.invoice-cash80__value { width: 38%; text-align: center; font-weight: normal; padding: 0 2px; }'
+            .'.invoice-cash80__label-ar { width: 30%; text-align: right; color: #475569; }'
+            .'.invoice-cash80__row--stack { display: block; width: 100%; margin-bottom: 3px; }'
+            .'.invoice-cash80__row--stack .invoice-cash80__label { display: inline-block; width: 49%; text-align: left; }'
+            .'.invoice-cash80__row--stack .invoice-cash80__label-ar { display: inline-block; width: 49%; text-align: right; }'
+            .'.invoice-cash80__row--stack .invoice-cash80__value { display: block; width: 100%; text-align: center; font-weight: bold; margin-top: 1px; font-size: 8.5px; }'
+            .'.invoice-cash80__item { margin-bottom: 4px; }'
+            .'.invoice-cash80__item-name { font-weight: bold; font-size: 8.5px; text-align: left; }'
+            .'.invoice-cash80__item-name--ar { font-weight: normal; font-size: 8px; text-align: right; color: #334155; }'
+            .'.invoice-cash80__item-mods { font-size: 7.5px; color: #64748b; }'
+            .'.invoice-cash80__item-row { display: table; width: 100%; margin-top: 1px; font-size: 8px; }'
+            .'.invoice-cash80__qty { display: table-cell; text-align: left; color: #334155; }'
+            .'.invoice-cash80__item-amt { display: table-cell; text-align: right; font-weight: bold; }'
+            .'.invoice-cash80__discount-row, .invoice-cash80__discount-row > span { color: #b91c1c !important; font-weight: bold; }'
+            .'.invoice-cash80__grand { display: table; width: 100%; margin: 4px 0; font-size: 10px; font-weight: bold; }'
+            .'.invoice-cash80__grand-label { display: table-cell; text-align: left; }'
+            .'.invoice-cash80__grand-amt { display: table-cell; text-align: right; }'
+            .'.invoice-cash80__vat-heading { display: table; width: 100%; font-size: 8px; font-weight: bold; margin-bottom: 3px; }'
+            .'.invoice-cash80__vat-heading > span:first-child { display: table-cell; text-align: left; }'
+            .'.invoice-cash80__vat-heading > span:last-child { display: table-cell; text-align: right; }'
+            .'.invoice-cash80__vat-head { display: table; width: 100%; table-layout: fixed; font-size: 7.5px; font-weight: bold; color: #475569; margin-bottom: 2px; }'
+            .'.invoice-cash80__vat-row { display: table; width: 100%; table-layout: fixed; font-size: 8px; }'
+            .'.invoice-cash80__vat-head > span, .invoice-cash80__vat-row > span { display: table-cell; width: 28%; text-align: right; }'
+            .'.invoice-cash80__vat-head > span:first-child, .invoice-cash80__vat-row > span:first-child { width: 16%; text-align: left; }'
+            .'.invoice-cash80__credit-details { margin-top: 2px; }'
+            .'.invoice-cash80__footer { text-align: center; font-size: 7.5px; margin-top: 6px; color: #475569; line-height: 1.35; }'
+            .'.invoice-cash80__thanks { margin-top: 2px; font-weight: bold; color: #1e293b; }';
     }
 
     private static function inlineSarSymbolsForPdf(string $html): string
@@ -133,6 +163,7 @@ final class DocumentPdfRenderer
     private static function stripExternalDocumentAssets(string $html): string
     {
         $html = (string) preg_replace('/<link\b[^>]*\brel\s*=\s*["\']?stylesheet["\']?[^>]*>/i', '', $html);
+        $html = (string) preg_replace('/<style\b[^>]*>.*?<\/style>/is', '', $html);
         $html = (string) preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $html);
         $html = (string) preg_replace('/<script\b[^>]*\/>/i', '', $html);
         $html = (string) preg_replace('/<canvas\b[^>]*>.*?<\/canvas>/is', '', $html);
