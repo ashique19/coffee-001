@@ -14,7 +14,7 @@ use App\Models\Invoice;
 use App\Models\PosOrder;
 use App\Services\Invoicing\InvoiceCorrectedDocumentService;
 use App\Services\Invoicing\InvoiceZatcaResubmitService;
-use App\Services\LoyaltyService;
+use App\Services\Loyalty\LoyaltyService;
 use App\Support\Invoicing\InvoiceSubmissionStatus;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -274,7 +274,7 @@ class InvoiceHub extends Component
                     'payment_method' => $method,
                     'paid_at' => now(),
                 ])->save();
-                app(\App\Services\Loyalty\LoyaltyService::class)->earnForPaidOrder($order->fresh());
+                app(LoyaltyService::class)->earnForPaidOrder($order->fresh());
             }
         }
 
@@ -315,9 +315,10 @@ class InvoiceHub extends Component
         $creditNote = null;
 
         if ($invoice->isReportedToZatca() && $invoice->document_type !== InvoiceDocumentType::CreditNote) {
+            $docLocale = app()->getLocale() === 'ar' ? 'ar' : 'en';
             $reason = trim($this->cancelNote) !== ''
                 ? trim($this->cancelNote)
-                : __('invoices.cancellation_credit_note_reason', ['number' => $invoice->officialOrDocumentNumber()]);
+                : __('invoices.cancellation_credit_note_reason', ['number' => $invoice->officialOrDocumentNumber()], $docLocale);
 
             try {
                 $result = app(InvoiceCorrectedDocumentService::class)->issueSalesReturnCreditNote($invoice, $reason);

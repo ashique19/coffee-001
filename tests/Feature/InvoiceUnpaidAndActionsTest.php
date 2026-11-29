@@ -7,9 +7,10 @@ use App\Livewire\Pos\Terminal;
 use App\Models\Branch;
 use App\Models\BusinessSetting;
 use App\Models\Invoice;
-use App\Models\PosOrder;
 use App\Models\Product;
 use App\Models\StaffUser;
+use App\Services\Pos\PosCheckoutService;
+use App\Services\Pos\PosOrderService;
 use Database\Seeders\DemoFancyCoffeeSeeder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Livewire;
@@ -20,6 +21,7 @@ afterEach(function () {
 });
 
 beforeEach(function () {
+    app()->setLocale('en');
     $this->withoutVite();
     (new DemoFancyCoffeeSeeder)->run();
     $this->tenant = BusinessSetting::singleton();
@@ -31,7 +33,7 @@ beforeEach(function () {
 });
 
 it('allows terminal checkout with unpaid and print', function () {
-    $orders = app(\App\Services\Pos\PosOrderService::class);
+    $orders = app(PosOrderService::class);
     $order = $orders->openOrder($this->branch, $this->cashier);
     $orders->addProduct($order, $this->product, 2);
 
@@ -51,8 +53,8 @@ it('allows terminal checkout with unpaid and print', function () {
 });
 
 it('displays unpaid status and pay and cancelled buttons in invoices hub', function () {
-    $orders = app(\App\Services\Pos\PosOrderService::class);
-    $checkout = app(\App\Services\Pos\PosCheckoutService::class);
+    $orders = app(PosOrderService::class);
+    $checkout = app(PosCheckoutService::class);
     $order = $orders->openOrder($this->branch, $this->cashier);
     $orders->addProduct($order, $this->product, 1);
     $unpaidOrder = $checkout->checkoutUnpaid($order, $this->cashier);
@@ -72,8 +74,8 @@ it('displays unpaid status and pay and cancelled buttons in invoices hub', funct
 });
 
 it('can pay an unpaid invoice with mada and note', function () {
-    $orders = app(\App\Services\Pos\PosOrderService::class);
-    $checkout = app(\App\Services\Pos\PosCheckoutService::class);
+    $orders = app(PosOrderService::class);
+    $checkout = app(PosCheckoutService::class);
     $order = $orders->openOrder($this->branch, $this->cashier);
     $orders->addProduct($order, $this->product, 1);
     $unpaidOrder = $checkout->checkoutUnpaid($order, $this->cashier);
@@ -98,8 +100,8 @@ it('can pay an unpaid invoice with mada and note', function () {
 });
 
 it('can cancel an invoice with note', function () {
-    $orders = app(\App\Services\Pos\PosOrderService::class);
-    $checkout = app(\App\Services\Pos\PosCheckoutService::class);
+    $orders = app(PosOrderService::class);
+    $checkout = app(PosCheckoutService::class);
     $order = $orders->openOrder($this->branch, $this->cashier);
     $orders->addProduct($order, $this->product, 1);
     $unpaidOrder = $checkout->checkoutUnpaid($order, $this->cashier);
@@ -133,8 +135,8 @@ it('serves pdf download from admin invoices pdf route', function () {
 });
 
 it('renders correct cancel button text in pay and cancel modals', function () {
-    $orders = app(\App\Services\Pos\PosOrderService::class);
-    $checkout = app(\App\Services\Pos\PosCheckoutService::class);
+    $orders = app(PosOrderService::class);
+    $checkout = app(PosCheckoutService::class);
     $order = $orders->openOrder($this->branch, $this->cashier);
     $orders->addProduct($order, $this->product, 1);
     $unpaidOrder = $checkout->checkoutUnpaid($order, $this->cashier);
@@ -154,8 +156,8 @@ it('renders correct cancel button text in pay and cancel modals', function () {
 });
 
 it('displays simulation not reported when zheart is set to simulation mode', function () {
-    $orders = app(\App\Services\Pos\PosOrderService::class);
-    $checkout = app(\App\Services\Pos\PosCheckoutService::class);
+    $orders = app(PosOrderService::class);
+    $checkout = app(PosCheckoutService::class);
     $order = $orders->openOrder($this->branch, $this->cashier);
     $orders->addProduct($order, $this->product, 1);
     $unpaidOrder = $checkout->checkoutUnpaid($order, $this->cashier);
@@ -167,7 +169,7 @@ it('displays simulation not reported when zheart is set to simulation mode', fun
         ->assertDontSee('Sandbox — not reported');
 
     // When an invoice has sandbox environment:
-    \App\Models\Invoice::withoutEvents(function () use ($invoice) {
+    Invoice::withoutEvents(function () use ($invoice) {
         $payload = $invoice->payload ?? [];
         $payload['zheart_environment'] = 'sandbox';
         $invoice->forceFill(['payload' => $payload])->save();

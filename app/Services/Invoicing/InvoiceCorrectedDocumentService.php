@@ -22,9 +22,10 @@ final class InvoiceCorrectedDocumentService
     {
         $this->assertRejected($rejected);
 
+        $docLocale = app()->getLocale() === 'ar' ? 'ar' : 'en';
         $reason = $reason !== null && trim($reason) !== ''
             ? trim($reason)
-            : __('invoices.correction.credit_reason', ['number' => $rejected->officialOrDocumentNumber()]);
+            : __('invoices.correction.credit_reason', ['number' => $rejected->officialOrDocumentNumber()], $docLocale);
 
         $draft = $this->issuer->issueDraft(
             branch: $rejected->branch,
@@ -58,9 +59,10 @@ final class InvoiceCorrectedDocumentService
             throw new \InvalidArgumentException(__('invoices.errors.cannot_credit_credit_note'));
         }
 
+        $docLocale = app()->getLocale() === 'ar' ? 'ar' : 'en';
         $reason = $reason !== null && trim($reason) !== ''
             ? trim($reason)
-            : __('invoices.credit_note_reason_default', ['number' => $invoice->officialOrDocumentNumber()]);
+            : __('invoices.credit_note_reason_default', ['number' => $invoice->officialOrDocumentNumber()], $docLocale);
 
         $supplyDate = trim((string) data_get($invoice->payload, 'supply_date', ''));
         if ($supplyDate === '') {

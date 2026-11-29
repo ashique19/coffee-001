@@ -535,22 +535,31 @@
     page-break-inside: avoid;
 }
 
-.print-credit-details__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+.print-credit-details__header-table {
+    width: 100%;
     background-color: #f1f5f9;
     border: 1px solid var(--inv-border, #1a1a1a);
     border-bottom: none;
+    border-collapse: collapse;
+}
+
+.print-credit-details__header-table td {
     padding: 5px 8px;
+    vertical-align: middle;
     font-weight: 700;
     font-size: 8.5pt;
     color: #1e293b;
 }
 
+.print-credit-details__title-en {
+    text-align: left;
+}
+
 .print-credit-details__title-ar {
     font-family: Tajawal, sans-serif;
     font-size: 8.5pt;
+    text-align: right;
+    direction: rtl;
 }
 
 .print-credit-details__table {

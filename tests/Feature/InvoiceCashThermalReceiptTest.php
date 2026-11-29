@@ -1,5 +1,6 @@
 <?php
 
+use App\Business\BusinessContext;
 use App\Enums\InvoiceDocumentType;
 use App\Enums\InvoiceStatus;
 use App\Models\Branch;
@@ -7,7 +8,7 @@ use App\Models\BusinessSetting;
 use App\Models\Invoice;
 use App\Models\PosOrder;
 use App\Models\StaffUser;
-use App\Business\BusinessContext;
+use App\Support\Invoicing\InvoicePrintSheet;
 use Database\Seeders\DemoFancyCoffeeSeeder;
 use Illuminate\Support\Facades\Auth;
 
@@ -309,4 +310,36 @@ it('generates pdf receipt download for an invoice', function () {
     expect($receiptHtml)
         ->toContain('data-receipt-toolbar-pdf')
         ->toMatch('/download="invoice-[^"]+\.pdf"/');
+});
+
+it('normalizes legacy bengali credit reason to clean english in print sheet', function () {
+    $invoice = Invoice::query()->first() ?? Invoice::query()->create([
+        'branch_id' => $this->branchId,
+        'document_number' => 'SIMP-ORIG-0001',
+        'document_type' => InvoiceDocumentType::Simplified,
+        'status' => InvoiceStatus::Issued,
+        'issued_at' => now(),
+        'payload' => [
+            'lines' => [['name' => 'Latte', 'quantity' => 1, 'unit_price_ex_vat' => 10, 'vat_rate' => 15]],
+        ],
+    ]);
+
+    $creditNote = Invoice::query()->create([
+        'branch_id' => $invoice->branch_id,
+        'document_number' => 'CN-JAD-TEST-0001',
+        'document_type' => InvoiceDocumentType::CreditNote,
+        'status' => InvoiceStatus::Issued,
+        'issued_at' => now(),
+        'referenced_invoice_id' => $invoice->id,
+        'payload' => [
+            'referenced_invoice_number' => $invoice->document_number,
+            'refund_reason' => "ইনভয়েস {$invoice->document_number} এর বিক্রয় ফেরত",
+            'lines' => [
+                ['name' => 'Item', 'quantity' => 1, 'unit_price_ex_vat' => 10, 'vat_rate' => 15],
+            ],
+        ],
+    ]);
+
+    $sheet = InvoicePrintSheet::forInvoice($creditNote, null, BusinessSetting::singleton());
+    expect($sheet['credit_details']['reason'])->toBe("Sales return for invoice {$invoice->document_number}");
 });
