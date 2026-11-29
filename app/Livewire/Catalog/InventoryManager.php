@@ -51,6 +51,14 @@ class InventoryManager extends Component
 
     public string $adjustAmount = '';
 
+    public string $search = '';
+
+    /** @var 'all'|'healthy'|'low'|'out'|'inactive' */
+    public string $filter = 'all';
+
+    /** @var 'grid'|'table' */
+    public string $viewMode = 'grid';
+
     public bool $schemaReady = true;
 
     public function mount(): void
@@ -178,6 +186,37 @@ class InventoryManager extends Component
         $this->toastSuccess(__('inventory.adjusted'));
     }
 
+    public function closeAdjust(): void
+    {
+        $this->showAdjust = false;
+        $this->adjustId = null;
+        $this->adjustAmount = '';
+        $this->adjustMode = 'add';
+        $this->resetValidation(['adjustAmount', 'adjustMode']);
+    }
+
+    public function closeForm(): void
+    {
+        $this->showForm = false;
+        $this->resetForm();
+        $this->resetValidation();
+    }
+
+    public function setFilter(string $filter): void
+    {
+        $this->filter = in_array($filter, ['all', 'healthy', 'low', 'out', 'inactive'], true) ? $filter : 'all';
+    }
+
+    public function setViewMode(string $mode): void
+    {
+        $this->viewMode = in_array($mode, ['grid', 'table'], true) ? $mode : 'grid';
+    }
+
+    public function clearSearch(): void
+    {
+        $this->search = '';
+    }
+
     public function render(IngredientStockService $stock): View
     {
         $ingredientQuery = $this->query();
@@ -186,20 +225,73 @@ class InventoryManager extends Component
                 $ingredientQuery->orderBy($column);
             }
         }
-        $ingredients = $this->schemaReady ? $ingredientQuery->get() : collect();
+        $allIngredients = $this->schemaReady ? $ingredientQuery->get() : collect();
+
+        $totalCount = $allIngredients->count();
+        $outOfStockCount = $allIngredients->filter(fn (Ingredient $i) => (float) $i->quantity_on_hand <= 0)->count();
+        $lowStockCount = $allIngredients->filter(fn (Ingredient $i) => (float) $i->quantity_on_hand > 0 && $i->isLowStock())->count();
+        $healthyStockCount = $allIngredients->filter(fn (Ingredient $i) => $i->is_active && ! $i->isLowStock() && (float) $i->quantity_on_hand > 0)->count();
+        $inactiveCount = $allIngredients->filter(fn (Ingredient $i) => ! $i->is_active)->count();
+
+        $filtered = $allIngredients;
+
+        if ($this->filter === 'healthy') {
+            $filtered = $filtered->filter(fn (Ingredient $i) => $i->is_active && ! $i->isLowStock() && (float) $i->quantity_on_hand > 0);
+        } elseif ($this->filter === 'low') {
+            $filtered = $filtered->filter(fn (Ingredient $i) => (float) $i->quantity_on_hand > 0 && $i->isLowStock());
+        } elseif ($this->filter === 'out') {
+            $filtered = $filtered->filter(fn (Ingredient $i) => (float) $i->quantity_on_hand <= 0);
+        } elseif ($this->filter === 'inactive') {
+            $filtered = $filtered->filter(fn (Ingredient $i) => ! $i->is_active);
+        }
+
+        if (trim($this->search) !== '') {
+            $term = mb_strtolower(trim($this->search));
+            $filtered = $filtered->filter(function (Ingredient $i) use ($term) {
+                return str_contains(mb_strtolower((string) $i->name_en), $term)
+                    || str_contains(mb_strtolower((string) ($i->name_ar ?? '')), $term)
+                    || str_contains(mb_strtolower((string) ($i->name_bn ?? '')), $term)
+                    || str_contains(mb_strtolower((string) $i->unit), $term);
+            });
+        }
+
         $movements = IngredientInventorySchema::movementsReady()
             ? InventoryMovement::query()
+                ->with('ingredient')
                 ->latest('id')
-                ->limit(40)
+                ->limit(20)
                 ->get()
             : collect();
 
+        $adjustIngredient = ($this->showAdjust && $this->adjustId)
+            ? $this->query()->find($this->adjustId)
+            : null;
+
+        $projectedStock = null;
+        if ($adjustIngredient && $this->adjustAmount !== '' && is_numeric($this->adjustAmount)) {
+            $cur = (float) $adjustIngredient->quantity_on_hand;
+            $amt = (float) $this->adjustAmount;
+            $projectedStock = match ($this->adjustMode) {
+                'add' => $cur + $amt,
+                'remove' => max(0, $cur - $amt),
+                'set' => max(0, $amt),
+                default => $cur,
+            };
+        }
+
         return view('livewire.catalog.inventory-manager', [
-            'ingredients' => $ingredients,
+            'ingredients' => $filtered->values(),
+            'totalCount' => $totalCount,
+            'healthyStockCount' => $healthyStockCount,
+            'lowStockCount' => $lowStockCount,
+            'outOfStockCount' => $outOfStockCount,
+            'inactiveCount' => $inactiveCount,
             'movements' => $movements,
             'canManage' => auth('tenant')->user()?->can('inventory.manage') ?? false,
             'lowStock' => $this->schemaReady ? $stock->lowStockForTenant() : [],
             'schemaReady' => $this->schemaReady,
+            'adjustIngredient' => $adjustIngredient,
+            'projectedStock' => $projectedStock,
         ])->layout('layouts.pos', ['pageTitle' => __('inventory.title')]);
     }
 
@@ -222,7 +314,14 @@ class InventoryManager extends Component
 
     private function query()
     {
-        return Ingredient::query()->whereNull('branch_id');
+        $branch = auth('tenant')->user()?->branch;
+
+        return Ingredient::query()->where(function ($q) use ($branch) {
+            $q->whereNull('branch_id');
+            if ($branch !== null) {
+                $q->orWhere('branch_id', $branch->id);
+            }
+        });
     }
 
     private function authorizeManage(): void

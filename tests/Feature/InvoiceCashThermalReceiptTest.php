@@ -212,3 +212,71 @@ it('renders date & time row with rtl arabic label and right-aligned arabic css',
         ->toContain('.invoice-cash80__label-ar {')
         ->toMatch('/\.invoice-cash80__label-ar\s*\{[^}]*text-align:\s*right;[^}]*direction:\s*rtl;/');
 });
+
+it('renders subtotal, discount and total in logical order on cash receipt when discount is present', function () {
+    $order = seedDemoPaidPosOrder();
+    $invoice = Invoice::query()->create([
+        'branch_id' => $this->branchId,
+        'document_number' => 'SIMP-DISC-001',
+        'document_type' => InvoiceDocumentType::Simplified,
+        'status' => InvoiceStatus::Issued,
+        'issued_at' => now(),
+        'qr_tlv_base64' => base64_encode('phase1-demo'),
+        'source_type' => PosOrder::class,
+        'source_id' => $order->id,
+        'payload' => [
+            'payment_method' => 'cash',
+            'lines' => [
+                [
+                    'name' => 'Americano',
+                    'name_ar' => 'أمريكانو',
+                    'quantity' => 1,
+                    'unit_price_ex_vat' => 12.1739,
+                    'vat_rate' => 15,
+                    'discount_ex_vat' => 3.0,
+                    'line_amount_inc_vat' => 10.55,
+                ],
+            ],
+            'total_inc_vat' => 10.55,
+            'total_vat' => 1.38,
+            'subtotal_ex_vat' => 9.17,
+        ],
+    ]);
+
+    $order->forceFill([
+        'invoice_id' => $invoice->id,
+        'discount_ex_vat' => 3.00,
+        'promo_discount_ex_vat' => 3.00,
+        'subtotal_ex_vat' => 9.17,
+        'vat_total' => 1.38,
+        'total_inc_vat' => 10.55,
+    ])->save();
+
+    $html = (string) $this->actingAs($this->owner, 'tenant')
+        ->get(route('admin.pos.receipt', ['order' => $order, 'locale' => 'en']))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('Subtotal')
+        ->toContain('المجموع قبل الخصم')
+        ->toContain('14.00')
+        ->toContain('Discount')
+        ->toContain('الخصم')
+        ->toContain('-3.45')
+        ->toContain('invoice-cash80__discount-row')
+        ->toContain('Total')
+        ->toContain('10.55');
+});
+
+it('generates pdf receipt download for an invoice', function () {
+    $order = seedDemoPaidPosOrder();
+    $invoice = $order->invoice()->firstOrFail();
+
+    $response = $this->actingAs($this->owner, 'tenant')
+        ->get(route('admin.invoices.pdf', [$invoice]))
+        ->assertOk();
+
+    expect($response->headers->get('content-type'))->toBe('application/pdf')
+        ->and($response->getContent())->toStartWith('%PDF');
+});

@@ -58,6 +58,27 @@ it('requires a reason and issues one credit note', function () {
     expect($creditCount)->toBe(1);
 });
 
+it('displays discount and compact table with dropdown actions including pdf download', function () {
+    $this->order->forceFill([
+        'discount_ex_vat' => 3.00,
+        'promo_discount_ex_vat' => 3.00,
+        'subtotal_ex_vat' => 9.17,
+        'vat_total' => 1.38,
+        'total_inc_vat' => 10.55,
+    ])->save();
+
+    $html = Livewire::actingAs($this->owner, 'tenant')
+        ->test(OrderHistory::class, ['branch' => $this->branch])
+        ->html();
+
+    expect($html)
+        ->toContain('-3.45')
+        ->toContain('data-testid="order-actions-'.$this->order->id.'"')
+        ->toContain(route('admin.pos.receipt', [$this->order]))
+        ->toContain(route('admin.pos.receipt', [$this->order, 'autoprint' => 1]))
+        ->toContain(route('admin.invoices.pdf', [$this->order->invoice_id]));
+});
+
 it('is idempotent when refund is submitted twice', function () {
     $checkout = app(PosCheckoutService::class);
     $reason = 'Duplicate tap test';

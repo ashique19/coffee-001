@@ -439,6 +439,37 @@
     white-space: nowrap;
 }
 
+.invoice-cash80__item-discount {
+    display: grid;
+    grid-template-columns: 0.9fr 1.2fr 0.9fr;
+    gap: 2px 4px;
+    font-size: 7.5pt;
+    font-weight: 600;
+    color: #b91c1c;
+    margin-top: 1px;
+}
+
+.invoice-cash80__item-discount span:nth-child(1) {
+    text-align: left;
+}
+
+.invoice-cash80__item-discount span:nth-child(2) {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.invoice-cash80__item-discount span:nth-child(3) {
+    text-align: right;
+    direction: rtl;
+}
+
+.invoice-cash80__discount-row .invoice-cash80__label,
+.invoice-cash80__discount-row .invoice-cash80__value,
+.invoice-cash80__discount-row .invoice-cash80__label-ar {
+    color: #b91c1c;
+    font-weight: 600;
+}
+
 .invoice-cash80__grand {
     display: flex;
     justify-content: space-between;

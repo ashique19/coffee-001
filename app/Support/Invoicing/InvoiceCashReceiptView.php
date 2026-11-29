@@ -30,11 +30,30 @@ final class InvoiceCashReceiptView
 
         $lines = [];
         $itemCount = 0.0;
+        $linesGrossInc = 0.0;
+        $linesDiscountInc = 0.0;
+
         foreach ((array) ($t['lines'] ?? []) as $line) {
             $qty = (float) ($line['quantity'] ?? 0);
             $itemCount += $qty;
             $lineInc = (float) ($line['line_amount_inc_vat'] ?? 0);
-            $unitInc = $qty > 0 ? round($lineInc / $qty, 2) : $lineInc;
+            $vatRate = (float) ($line['vat_rate'] ?? 15);
+            $unitEx = (float) ($line['unit_price_ex_vat'] ?? 0);
+
+            if ($unitEx > 0) {
+                $grossLineEx = round($qty * $unitEx, 2);
+                $grossLineInc = round($grossLineEx * (1 + $vatRate / 100), 2);
+                $unitGrossInc = $qty > 0 ? round($grossLineInc / $qty, 2) : $grossLineInc;
+                $lineDiscountInc = round(max(0, $grossLineInc - $lineInc), 2);
+            } else {
+                $grossLineInc = $lineInc;
+                $unitGrossInc = $qty > 0 ? round($lineInc / $qty, 2) : $lineInc;
+                $lineDiscountInc = 0.0;
+            }
+
+            $linesGrossInc += $grossLineInc;
+            $linesDiscountInc += $lineDiscountInc;
+
             $modifiers = self::modifierNames($line);
             $nameEn = self::baseItemName((string) ($line['name_en'] ?? $line['name'] ?? ''), $modifiers);
             $lines[] = [
@@ -42,9 +61,11 @@ final class InvoiceCashReceiptView
                 'name_ar' => trim((string) ($line['name_ar'] ?? '')) ?: null,
                 'modifiers' => $modifiers,
                 'quantity_display' => (string) ($line['quantity_display'] ?? InvoiceLineMath::formatQuantity($qty)),
-                'unit_price' => $unitInc,
+                'unit_price' => $unitGrossInc,
+                'gross_amount' => $grossLineInc,
+                'discount_amount' => $lineDiscountInc,
                 'line_amount' => $lineInc,
-                'vat_rate' => (float) ($line['vat_rate'] ?? 15),
+                'vat_rate' => $vatRate,
                 'taxable_ex_vat' => (float) ($line['taxable_ex_vat'] ?? 0),
                 'vat_amount' => (float) ($line['vat_amount'] ?? 0),
             ];
@@ -56,6 +77,16 @@ final class InvoiceCashReceiptView
         $change = round($paid - $totalInc, 2);
         if ($change < 0.005) {
             $change = 0.0;
+        }
+
+        $orderDiscountEx = (float) ($order?->discount_ex_vat ?? $totals['discount_ex_vat'] ?? $totals['invoice_discount_ex_vat'] ?? 0);
+        $orderDiscountInc = round($orderDiscountEx * 1.15, 2);
+        $totalDiscount = max($linesDiscountInc, $orderDiscountInc);
+        if ($totalDiscount < 0.005) {
+            $totalDiscount = 0.0;
+            $grossTotal = $totalInc;
+        } else {
+            $grossTotal = round($totalInc + $totalDiscount, 2);
         }
 
         $titles = self::titles($t);
@@ -76,6 +107,8 @@ final class InvoiceCashReceiptView
             'item_count' => $itemCount,
             'item_count_display' => InvoiceLineMath::formatQuantity($itemCount),
             'vat_rows' => self::vatRows($lines),
+            'gross_total' => $grossTotal,
+            'total_discount' => $totalDiscount,
             'total_inc_vat' => $totalInc,
             'amount_paid' => $paid,
             'change' => $change,

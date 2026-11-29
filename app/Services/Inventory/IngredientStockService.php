@@ -10,8 +10,10 @@ use App\Models\PosOrder;
 use App\Models\Product;
 use App\Models\ProductIngredient;
 use App\Models\Recipe;
+use App\Models\StaffUser;
 use App\Models\BusinessSettingUser;
 use App\Support\Inventory\IngredientInventorySchema;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -257,12 +259,13 @@ final class IngredientStockService
         }
     }
 
-    public function adjustStock(Ingredient $ingredient, float $change, string $mode, StaffUser $user, ?Branch $branch = null): void
-    {
-        if (! IngredientInventorySchema::movementsReady()) {
-            return;
-        }
-
+    public function adjustStock(
+        Ingredient $ingredient,
+        float $change,
+        string $mode,
+        StaffUser|Authenticatable|null $user = null,
+        ?Branch $branch = null,
+    ): void {
         DB::transaction(function () use ($ingredient, $change, $mode, $user, $branch) {
             $locked = Ingredient::query()->lockForUpdate()->findOrFail($ingredient->id);
             $delta = match ($mode) {
@@ -273,7 +276,10 @@ final class IngredientStockService
 
             $locked->increment('quantity_on_hand', $delta);
 
-            $this->logMovement($locked, $delta, 'adjust', null, $user->id, $branch);
+            if (IngredientInventorySchema::movementsReady()) {
+                $userId = $user instanceof Authenticatable ? $user->getAuthIdentifier() : ($user?->id ?? null);
+                $this->logMovement($locked, $delta, 'adjust', null, $userId, $branch);
+            }
         });
     }
 

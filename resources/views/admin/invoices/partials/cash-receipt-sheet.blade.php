@@ -131,8 +131,15 @@
                 @endif
                 <div class="invoice-cash80__item-row">
                     <span class="invoice-cash80__qty" dir="ltr">{{ $line['quantity_display'] }} x {{ number_format($line['unit_price'], 2) }} <span class="invoice-cash80__vat-rate">({{ number_format($line['vat_rate'], 0) }}%)</span></span>
-                    <span class="invoice-cash80__item-amt" dir="ltr">{{ number_format($line['line_amount'], 2) }}</span>
+                    <span class="invoice-cash80__item-amt" dir="ltr">{{ number_format($line['gross_amount'] ?? $line['line_amount'], 2) }}</span>
                 </div>
+                @if (($line['discount_amount'] ?? 0) > 0)
+                    <div class="invoice-cash80__item-discount">
+                        <span>Discount</span>
+                        <span dir="ltr">-{{ number_format($line['discount_amount'], 2) }}</span>
+                        <span class="invoice-print-ar" dir="rtl">خصم</span>
+                    </div>
+                @endif
             </div>
         @endforeach
     </section>
@@ -140,6 +147,18 @@
     <div class="invoice-cash80__rule" aria-hidden="true"></div>
 
     <section class="invoice-cash80__totals">
+        @if (($cash['total_discount'] ?? 0) > 0)
+            <div class="invoice-cash80__row invoice-cash80__row--plain">
+                <span class="invoice-cash80__label">Subtotal</span>
+                <span class="invoice-cash80__value invoice-print-bidi-value" dir="ltr">{{ number_format($cash['gross_total'], 2) }}</span>
+                <span class="invoice-cash80__label-ar invoice-print-ar" dir="rtl">المجموع قبل الخصم</span>
+            </div>
+            <div class="invoice-cash80__row invoice-cash80__row--plain invoice-cash80__discount-row">
+                <span class="invoice-cash80__label">Discount</span>
+                <span class="invoice-cash80__value invoice-print-bidi-value" dir="ltr">-{{ number_format($cash['total_discount'], 2) }}</span>
+                <span class="invoice-cash80__label-ar invoice-print-ar" dir="rtl">الخصم</span>
+            </div>
+        @endif
         <div class="invoice-cash80__grand">
             <span class="invoice-cash80__grand-label">Total <span class="invoice-print-ar" dir="rtl">الإجمالي</span></span>
             <span class="invoice-cash80__grand-amt invoice-print-bidi-value" dir="ltr"><span class="invoice-sar-symbol">SAR</span> {{ number_format($cash['total_inc_vat'], 2) }}</span>

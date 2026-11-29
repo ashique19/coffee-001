@@ -46,6 +46,8 @@ class InvoicePdfController extends Controller
             .'.invoice-cash80__row { clear: both; overflow: hidden; margin-bottom: 4px; }'
             .'.invoice-cash80__label { float: left; }'
             .'.invoice-cash80__value { float: right; }'
+            .'.invoice-cash80__discount-row { color: #b91c1c; font-weight: bold; }'
+            .'.invoice-cash80__item-discount { font-size: 9px; color: #b91c1c; clear: both; overflow: hidden; margin-top: 1px; }'
             .'.invoice-cash80__rule { border-top: 1px dashed #cbd5e1; margin: 8px 0; clear: both; }'
             .'.invoice-cash80__header { text-align: center; margin-bottom: 8px; }'
             .'.invoice-cash80__brand-en { font-size: 14px; font-weight: bold; }'
