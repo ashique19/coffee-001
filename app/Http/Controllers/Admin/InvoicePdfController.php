@@ -47,7 +47,6 @@ class InvoicePdfController extends Controller
             .'.invoice-cash80__label { float: left; }'
             .'.invoice-cash80__value { float: right; }'
             .'.invoice-cash80__discount-row { color: #b91c1c; font-weight: bold; }'
-            .'.invoice-cash80__item-discount { font-size: 9px; color: #b91c1c; clear: both; overflow: hidden; margin-top: 1px; }'
             .'.invoice-cash80__rule { border-top: 1px dashed #cbd5e1; margin: 8px 0; clear: both; }'
             .'.invoice-cash80__header { text-align: center; margin-bottom: 8px; }'
             .'.invoice-cash80__brand-en { font-size: 14px; font-weight: bold; }'
@@ -67,11 +66,14 @@ class InvoicePdfController extends Controller
         $dompdf->loadHtml($wrapped, 'UTF-8');
         $dompdf->render();
 
-        $safe = preg_replace('/[^A-Za-z0-9._-]+/', '-', $invoice->document_number) ?: 'invoice';
+        $docNum = $invoice->document_number ?: $invoice->displayNumber();
+        $safe = preg_replace('/[^A-Za-z0-9._-]+/', '-', $docNum) ?: 'invoice';
+        $output = $dompdf->output();
 
-        return response($dompdf->output(), 200, [
+        return response($output, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.$safe.'.pdf"',
+            'Content-Disposition' => 'attachment; filename="'.$safe.'.pdf"; filename*="UTF-8\'\''.$safe.'.pdf"',
+            'Content-Length' => strlen($output),
             'Cache-Control' => 'private, no-store',
         ]);
     }

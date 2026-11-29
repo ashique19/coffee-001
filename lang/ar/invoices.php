@@ -33,8 +33,11 @@ return [
     'pay_note' => 'ملاحظة (اختياري)',
     'cancel_note' => 'السبب / الملاحظة (اختياري)',
     'cancel_confirm' => 'هل أنت متأكد من إلغاء الفاتورة :number؟',
+    'cancel_zatca_notice' => 'تم الإبلاغ عن هذه الفاتورة لهيئة الزكاة والضريبة والجمارك (ZATCA). سيؤدي الإلغاء إلى إصدار إشعار دائن تلقائياً وإبلاغه لتسوية الضريبة.',
     'pay_success' => 'تم تعيين الفاتورة :number كمدفوعة.',
     'cancel_success' => 'تم إلغاء الفاتورة :number بنجاح.',
+    'cancel_success_with_credit' => 'تم إلغاء الفاتورة :number وإصدار إشعار دائن برقم :credit_note.',
+    'cancellation_credit_note_reason' => 'إلغاء الفاتورة :number',
     'unpaid' => 'غير مدفوعة',
     'paid' => 'مدفوعة',
     'payment_methods' => [

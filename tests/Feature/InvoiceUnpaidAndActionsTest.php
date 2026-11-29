@@ -62,7 +62,7 @@ it('displays unpaid status and pay and cancelled buttons in invoices hub', funct
         ->test(InvoiceHub::class)
         ->assertSeeHtml('data-testid="invoice-payment-status-unpaid"')
         ->assertSeeHtml('data-testid="invoice-pay-btn-'.$invoice->id.'"')
-        ->assertSeeHtml('data-testid="invoice-cancel-btn-'.$invoice->id.'"')
+        ->assertDontSeeHtml('data-testid="invoice-cancel-btn-'.$invoice->id.'"')
         ->assertSeeHtml('data-testid="invoice-more-menu-'.$invoice->id.'"')
         ->assertSeeHtml('data-testid="menu-view-'.$invoice->id.'"')
         ->assertSeeHtml('data-testid="menu-print-'.$invoice->id.'"')

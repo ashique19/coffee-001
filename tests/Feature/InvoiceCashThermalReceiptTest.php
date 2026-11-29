@@ -278,5 +278,35 @@ it('generates pdf receipt download for an invoice', function () {
         ->assertOk();
 
     expect($response->headers->get('content-type'))->toBe('application/pdf')
+        ->and($response->headers->get('content-disposition'))->toContain('.pdf')
         ->and($response->getContent())->toStartWith('%PDF');
+
+    // Test with Arabic locale
+    $responseAr = $this->actingAs($this->owner, 'tenant')
+        ->get(route('admin.invoices.pdf', ['invoice' => $invoice, 'locale' => 'ar']))
+        ->assertOk();
+
+    expect($responseAr->headers->get('content-type'))->toBe('application/pdf')
+        ->and($responseAr->headers->get('content-disposition'))->toContain('.pdf')
+        ->and($responseAr->getContent())->toStartWith('%PDF');
+
+    // Test with Cashier user
+    $cashier = StaffUser::query()->where('email', 'cashier@fancy-coffee.test')->firstOrFail();
+    $responseCashier = $this->actingAs($cashier, 'tenant')
+        ->get(route('admin.invoices.pdf', ['invoice' => $invoice]))
+        ->assertOk();
+
+    expect($responseCashier->headers->get('content-type'))->toBe('application/pdf')
+        ->and($responseCashier->headers->get('content-disposition'))->toContain('.pdf')
+        ->and($responseCashier->getContent())->toStartWith('%PDF');
+
+    // Receipt page toolbar has explicit pdf download filename
+    $receiptHtml = (string) $this->actingAs($cashier, 'tenant')
+        ->get(route('admin.pos.receipt', ['order' => $order]))
+        ->assertOk()
+        ->getContent();
+
+    expect($receiptHtml)
+        ->toContain('data-receipt-toolbar-pdf')
+        ->toMatch('/download="invoice-[^"]+\.pdf"/');
 });

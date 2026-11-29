@@ -18,9 +18,15 @@ class EnsureInvoicesAccess
         }
 
 
-        if (! $user->can('invoices.issue') && ! $user->can('reports.view')) {
-            abort(403, 'Invoice access required.');
+        if ($user->can('invoices.issue') || $user->can('reports.view')) {
+            return $next($request);
         }
+
+        if ($user->can('pos.access') && ($request->routeIs('admin.invoices.print') || $request->routeIs('admin.invoices.pdf'))) {
+            return $next($request);
+        }
+
+        abort(403, 'Invoice access required.');
 
         return $next($request);
     }

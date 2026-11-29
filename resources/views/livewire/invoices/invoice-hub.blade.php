@@ -90,16 +90,8 @@
                                 wire:click="openPayModal({{ $invoice->id }})"
                                 data-testid="invoice-pay-btn-{{ $invoice->id }}"
                             >{{ __('invoices.pay') }}</button>
-                            <button
-                                type="button"
-                                class="tap-action-muted min-h-11 px-4 text-sm text-red-600 hover:text-red-700 font-semibold"
-                                wire:click="openCancelModal({{ $invoice->id }})"
-                                data-testid="invoice-cancel-btn-{{ $invoice->id }}"
-                            >{{ __('invoices.cancelled') }}</button>
                         @endif
                     @endcan
-
-                    <a class="tap-action-muted min-h-11 px-4 text-sm" href="{{ route('admin.invoices.print', [$invoice]) }}" target="_blank" rel="noopener">{{ __('invoices.print') }}</a>
 
                     @can('invoices.issue')
                         @if ($status['can_resubmit'])
@@ -194,7 +186,7 @@
                             {{-- PDF --}}
                             <a
                                 href="{{ route('admin.invoices.pdf', [$invoice]) }}"
-                                download
+                                download="invoice-{{ $invoice->displayNumber() }}.pdf"
                                 class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start hover:bg-[var(--app-surface-hover,#f1f5f9)]"
                                 role="menuitem"
                                 data-testid="menu-pdf-{{ $invoice->id }}"
@@ -243,7 +235,7 @@
                                     </button>
                                 @endif
 
-                                @if ($invoice->document_type->value !== 'credit_note' && ! $invoice->isCancelled())
+                                @if ($invoice->document_type->value !== 'credit_note' && (! $invoice->isCancelled() || ($invoice->isReportedToZatca() && ! $invoice->hasCreditNote())))
                                     <div class="my-1 border-t border-[var(--app-border)]"></div>
                                     <button
                                         type="button"
@@ -335,6 +327,12 @@
                         <p class="text-sm font-semibold">{{ $cancellingInvoice->displayNumber() }}</p>
                         <p class="text-xs text-[var(--app-muted)]">{{ __('invoices.cancel_confirm', ['number' => $cancellingInvoice->displayNumber()]) }}</p>
                     </div>
+
+                    @if ($cancellingInvoice->isReportedToZatca())
+                        <div class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800" data-testid="cancel-zatca-notice">
+                            {{ __('invoices.cancel_zatca_notice') }}
+                        </div>
+                    @endif
 
                     <div>
                         <label for="cancel-note-input" class="block text-sm font-medium">{{ __('invoices.cancel_note') }}</label>

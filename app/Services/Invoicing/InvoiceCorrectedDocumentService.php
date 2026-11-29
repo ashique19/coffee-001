@@ -3,6 +3,7 @@
 namespace App\Services\Invoicing;
 
 use App\Enums\InvoiceDocumentType;
+use App\Enums\InvoiceStatus;
 use App\Models\Invoice;
 use App\Services\InvoiceIssueService;
 use App\Support\Invoicing\InvoiceSubmissionStatus;
@@ -49,7 +50,7 @@ final class InvoiceCorrectedDocumentService
      */
     public function issueSalesReturnCreditNote(Invoice $invoice, ?string $reason = null): InvoiceIssueResult
     {
-        if (! $invoice->isIssued()) {
+        if (! $invoice->isIssued() && ! ($invoice->status === InvoiceStatus::Voided && $invoice->isReportedToZatca())) {
             throw new \InvalidArgumentException(__('invoices.errors.credit_only_issued_invoices'));
         }
 

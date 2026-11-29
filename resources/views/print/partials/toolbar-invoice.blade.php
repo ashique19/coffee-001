@@ -38,7 +38,10 @@
                 </a>
             @endif
             @if (! empty($pdfUrl) && ($canDownloadPdf ?? true))
-                <a class="rcpt-toolbar__btn rcpt-toolbar__btn--secondary" href="{{ $pdfUrl }}" download data-receipt-toolbar-pdf>
+                @php
+                    $pdfFilename = 'invoice-'.preg_replace('/[^A-Za-z0-9._-]+/', '-', $tbNumber ?: ($invoice->document_number ?? 'receipt')).'.pdf';
+                @endphp
+                <a class="rcpt-toolbar__btn rcpt-toolbar__btn--secondary" href="{{ $pdfUrl }}" download="{{ $pdfFilename }}" data-receipt-toolbar-pdf>
                     <svg class="rcpt-toolbar__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <span>PDF</span>
                 </a>

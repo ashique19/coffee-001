@@ -3,6 +3,7 @@
 namespace App\Livewire\Invoices;
 
 use App\Business\BusinessContext;
+use App\Enums\InvoiceDocumentType;
 use App\Enums\InvoiceStatus;
 use App\Enums\PosOrderStatus;
 use App\Exceptions\InvoiceSigningException;
@@ -311,13 +312,42 @@ class InvoiceHub extends Component
         }
 
         $invoice = Invoice::query()->findOrFail($this->cancellingInvoiceId);
+        $creditNote = null;
 
-        Invoice::withoutIssuedImmutability(function () use ($invoice) {
+        if ($invoice->isReportedToZatca() && $invoice->document_type !== InvoiceDocumentType::CreditNote) {
+            $reason = trim($this->cancelNote) !== ''
+                ? trim($this->cancelNote)
+                : __('invoices.cancellation_credit_note_reason', ['number' => $invoice->officialOrDocumentNumber()]);
+
+            try {
+                $result = app(InvoiceCorrectedDocumentService::class)->issueSalesReturnCreditNote($invoice, $reason);
+                $creditNote = $result->invoice;
+            } catch (\Throwable $e) {
+                $this->toastError($e->getMessage());
+
+                return;
+            }
+
+            if (! $result->signingSucceeded && $result->signingFailureMessage !== null) {
+                $this->toastError(__('invoices.issue_rejected', [
+                    'number' => $result->invoice->displayNumber(),
+                    'reason' => $result->signingFailureMessage ?: __('invoices.signing.rejected_detail'),
+                ]));
+
+                return;
+            }
+        }
+
+        Invoice::withoutIssuedImmutability(function () use ($invoice, $creditNote) {
             $payload = is_array($invoice->payload) ? $invoice->payload : [];
             $payload['status'] = 'cancelled';
             $payload['cancelled_at'] = now()->toIso8601String();
             if (trim($this->cancelNote) !== '') {
                 $payload['cancellation_note'] = trim($this->cancelNote);
+            }
+            if ($creditNote !== null) {
+                $payload['cancellation_credit_note_id'] = $creditNote->id;
+                $payload['cancellation_credit_note_number'] = $creditNote->displayNumber();
             }
             $invoice->forceFill([
                 'status' => InvoiceStatus::Voided,
@@ -339,11 +369,21 @@ class InvoiceHub extends Component
             'event' => 'invoice.cancelled',
             'context' => [
                 'note' => $this->cancelNote,
+                'credit_note_id' => $creditNote?->id,
+                'credit_note_number' => $creditNote?->displayNumber(),
                 'user_id' => auth('tenant')->id(),
             ],
         ]);
 
-        $this->toastSuccess(__('invoices.cancel_success', ['number' => $invoice->displayNumber()]));
+        if ($creditNote !== null) {
+            $this->toastSuccess(__('invoices.cancel_success_with_credit', [
+                'number' => $invoice->displayNumber(),
+                'credit_note' => $creditNote->displayNumber(),
+            ]));
+        } else {
+            $this->toastSuccess(__('invoices.cancel_success', ['number' => $invoice->displayNumber()]));
+        }
+
         $this->closeCancelModal();
     }
 }

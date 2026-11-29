@@ -6,6 +6,7 @@ use App\Enums\InvoiceDocumentType;
 use App\Enums\InvoiceStatus;
 use App\Enums\PosOrderStatus;
 use App\Exceptions\IssuedInvoiceImmutableException;
+use App\Support\Invoicing\InvoiceSubmissionStatus;
 use App\Support\Invoicing\ZHeartSubmissionOutcome;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -101,6 +102,26 @@ class Invoice extends Model
     public function referencedInvoice(): BelongsTo
     {
         return $this->belongsTo(self::class, 'referenced_invoice_id');
+    }
+
+    public function creditNotes(): HasMany
+    {
+        return $this->hasMany(self::class, 'referenced_invoice_id')
+            ->where('document_type', InvoiceDocumentType::CreditNote);
+    }
+
+    public function hasCreditNote(): bool
+    {
+        if (filled(data_get($this->payload, 'cancellation_credit_note_number'))) {
+            return true;
+        }
+
+        return $this->creditNotes()->exists();
+    }
+
+    public function isReportedToZatca(): bool
+    {
+        return InvoiceSubmissionStatus::forInvoice($this)['key'] === 'accepted';
     }
 
     public function auditLogs(): HasMany

@@ -133,13 +133,6 @@
                     <span class="invoice-cash80__qty" dir="ltr">{{ $line['quantity_display'] }} x {{ number_format($line['unit_price'], 2) }} <span class="invoice-cash80__vat-rate">({{ number_format($line['vat_rate'], 0) }}%)</span></span>
                     <span class="invoice-cash80__item-amt" dir="ltr">{{ number_format($line['gross_amount'] ?? $line['line_amount'], 2) }}</span>
                 </div>
-                @if (($line['discount_amount'] ?? 0) > 0)
-                    <div class="invoice-cash80__item-discount">
-                        <span>Discount</span>
-                        <span dir="ltr">-{{ number_format($line['discount_amount'], 2) }}</span>
-                        <span class="invoice-print-ar" dir="rtl">خصم</span>
-                    </div>
-                @endif
             </div>
         @endforeach
     </section>

@@ -98,7 +98,7 @@
                                 <a
                                     href="{{ route('admin.invoices.pdf', [$order->invoice_id]) }}"
                                     target="_blank"
-                                    download
+                                    download="invoice-{{ $order->order_number }}.pdf"
                                     class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start hover:bg-[var(--app-surface-hover,#f1f5f9)] text-[var(--app-ink)]"
                                     role="menuitem"
                                     @click="open = false"
@@ -219,7 +219,7 @@
                                         <a
                                             href="{{ route('admin.invoices.pdf', [$order->invoice_id]) }}"
                                             target="_blank"
-                                            download
+                                            download="invoice-{{ $order->order_number }}.pdf"
                                             class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start hover:bg-[var(--app-surface-hover,#f1f5f9)] text-[var(--app-ink)]"
                                             role="menuitem"
                                             data-testid="menu-pdf-{{ $order->id }}"

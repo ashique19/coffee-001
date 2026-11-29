@@ -32,8 +32,11 @@ return [
     'pay_note' => 'Note (optional)',
     'cancel_note' => 'Reason / Note (optional)',
     'cancel_confirm' => 'Are you sure you want to cancel invoice :number?',
+    'cancel_zatca_notice' => 'This invoice was reported to ZATCA. Cancelling will automatically issue and submit a Credit Note to reverse it.',
     'pay_success' => 'Invoice :number marked as paid.',
     'cancel_success' => 'Invoice :number has been cancelled.',
+    'cancel_success_with_credit' => 'Invoice :number was cancelled and Credit Note :credit_note was issued.',
+    'cancellation_credit_note_reason' => 'Cancellation of invoice :number',
     'unpaid' => 'Unpaid',
     'paid' => 'Paid',
     'payment_methods' => [

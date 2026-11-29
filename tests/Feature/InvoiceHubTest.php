@@ -85,3 +85,63 @@ it('displays sales returns subtitle when typeFilter is credit_note', function ()
         ->test(InvoiceHub::class)
         ->assertSee(__('invoices.sales_returns_subtitle'));
 });
+
+it('cancelling an invoice that was not reported to zatca does not issue a credit note', function () {
+    $invoice = Invoice::query()->firstOrFail();
+    $payload = $invoice->payload ?? [];
+    unset($payload['zheart_outcome'], $payload['zheart_reporting_status'], $payload['zheart_request_id']);
+    $payload['zheart_submission_skip'] = 'submit_disabled';
+    Invoice::withoutIssuedImmutability(function () use ($invoice, $payload) {
+        $invoice->forceFill(['payload' => $payload])->save();
+    });
+
+    expect($invoice->isReportedToZatca())->toBeFalse();
+
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(InvoiceHub::class)
+        ->call('openCancelModal', $invoice->id)
+        ->assertDontSeeHtml('data-testid="cancel-zatca-notice"')
+        ->set('cancelNote', 'Customer walked away')
+        ->call('confirmCancel')
+        ->assertDispatched('toast');
+
+    $invoice->refresh();
+    expect($invoice->isCancelled())->toBeTrue();
+    expect(Invoice::query()->where('referenced_invoice_id', $invoice->id)->exists())->toBeFalse();
+});
+
+it('cancelling an invoice that was reported to zatca automatically issues a credit note', function () {
+    $invoice = Invoice::query()->firstOrFail();
+    $payload = $invoice->payload ?? [];
+    unset($payload['zheart_submission_skip']);
+    $payload['zheart_outcome'] = 'accepted';
+    $payload['zheart_reporting_status'] = 'reported';
+    Invoice::withoutIssuedImmutability(function () use ($invoice, $payload) {
+        $invoice->forceFill([
+            'payload' => $payload,
+            'signed_xml' => '<xml>dummy</xml>',
+        ])->save();
+    });
+
+    expect($invoice->isReportedToZatca())->toBeTrue();
+
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(InvoiceHub::class)
+        ->call('openCancelModal', $invoice->id)
+        ->assertSeeHtml('data-testid="cancel-zatca-notice"')
+        ->set('cancelNote', 'Customer order cancelled')
+        ->call('confirmCancel')
+        ->assertDispatched('toast');
+
+    $invoice->refresh();
+    expect($invoice->isCancelled())->toBeTrue();
+
+    $creditNote = Invoice::query()
+        ->where('referenced_invoice_id', $invoice->id)
+        ->where('document_type', InvoiceDocumentType::CreditNote)
+        ->first();
+
+    expect($creditNote)->not->toBeNull();
+    expect($creditNote->isIssued())->toBeTrue();
+    expect(data_get($invoice->payload, 'cancellation_credit_note_number'))->toBe($creditNote->displayNumber());
+});
