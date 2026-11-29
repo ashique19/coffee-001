@@ -82,7 +82,11 @@ final class DocumentPdfRenderer
         $options->set('isRemoteEnabled', false);
         $options->set('isHtml5ParserEnabled', true);
         $options->set('defaultFont', DocumentPdfFonts::FAMILY_LATIN);
-        $options->setChroot(base_path());
+        $options->setChroot(array_values(array_unique([
+            base_path(),
+            DocumentPdfFonts::storageDir(),
+            sys_get_temp_dir(),
+        ])));
         DocumentPdfFonts::applyTo($options);
 
         $dompdf = new Dompdf($options);
@@ -131,6 +135,8 @@ final class DocumentPdfRenderer
         $html = (string) preg_replace('/<link\b[^>]*\brel\s*=\s*["\']?stylesheet["\']?[^>]*>/i', '', $html);
         $html = (string) preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $html);
         $html = (string) preg_replace('/<script\b[^>]*\/>/i', '', $html);
+        $html = (string) preg_replace('/<canvas\b[^>]*>.*?<\/canvas>/is', '', $html);
+        $html = (string) preg_replace('/<svg\b[^>]*id="receipt-barcode"[^>]*>.*?<\/svg>/is', '', $html);
 
         return $html;
     }

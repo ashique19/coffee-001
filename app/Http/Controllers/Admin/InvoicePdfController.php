@@ -42,10 +42,24 @@ class InvoicePdfController extends Controller
                 'invoice_id' => $invoice->id,
                 'document_number' => $docNum,
             ]);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('invoice_pdf_download_failed', [
+                'invoice_id' => $invoice->id,
+                'document_number' => $docNum,
+                'message' => $e->getMessage(),
+                'exception' => $e::class,
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
+
+            $msg = __('invoices.pdf_render_failed');
+            if (config('app.debug')) {
+                $msg .= ' ('.$e->getMessage().')';
+            }
+
             return redirect()
                 ->back()
-                ->with('error', __('invoices.pdf_render_failed'));
+                ->with('error', $msg);
         }
     }
 }

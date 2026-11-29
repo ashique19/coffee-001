@@ -12,14 +12,30 @@ final class DocumentPdfFonts
 {
     public const FAMILY_LATIN = 'DejaVu Sans';
 
+    private static ?string $resolvedStorageDir = null;
+
     public static function storageDir(): string
     {
-        return storage_path('fonts');
+        if (self::$resolvedStorageDir !== null) {
+            return self::$resolvedStorageDir;
+        }
+
+        $preferred = storage_path('fonts');
+        if (self::canUseDir($preferred)) {
+            return self::$resolvedStorageDir = $preferred;
+        }
+
+        $fallback = rtrim(sys_get_temp_dir(), '/\\').DIRECTORY_SEPARATOR.'coffee-dompdf-fonts';
+        if (self::canUseDir($fallback)) {
+            return self::$resolvedStorageDir = $fallback;
+        }
+
+        return $preferred;
     }
 
     public static function cacheDir(): string
     {
-        return self::storageDir().'/cache';
+        return self::storageDir().DIRECTORY_SEPARATOR.'cache';
     }
 
     /**
@@ -85,7 +101,25 @@ final class DocumentPdfFonts
             }
         }
 
-        return is_dir(self::cacheDir());
+        return is_dir(self::cacheDir()) && is_writable(self::cacheDir());
+    }
+
+    private static function canUseDir(string $dir): bool
+    {
+        $cache = $dir.DIRECTORY_SEPARATOR.'cache';
+
+        try {
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
+            if (! is_dir($cache)) {
+                @mkdir($cache, 0775, true);
+            }
+        } catch (Throwable) {
+            return false;
+        }
+
+        return is_dir($dir) && is_writable($dir) && is_dir($cache) && is_writable($cache);
     }
 
     private static function installIfNeeded(): void
