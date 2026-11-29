@@ -67,6 +67,7 @@ return [
     'card_terminal_total' => 'إجمالي جهاز البطاقة',
     'cash_count_hint' => 'طابق الأرقام مع ملخص إغلاق اليوم قبل إغلاق الوردية.',
     'pay_and_print' => 'دفع وطباعة',
+    'unpaid_and_print' => 'غير مدفوع وطباعة',
     'processing' => 'جاري المعالجة…',
     'empty_catalog' => 'لا توجد منتجات في هذا التصنيف.',
     'new_order' => 'إعادة تعيين',

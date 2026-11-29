@@ -33,6 +33,7 @@ return array_replace($en, [
     'payment_method' => 'ادائیگی کا طریقہ',
     'current_order' => 'موجودہ آرڈر',
     'pay_and_print' => 'ادائیگی اور پرنٹ',
+    'unpaid_and_print' => 'غیر ادا شدہ اور پرنٹ',
     'subtotal_ex_vat' => 'ذیلی کل (VAT کے بغیر)',
     'vat' => 'VAT',
     'total_inc_vat' => 'کل (VAT سمیت)',

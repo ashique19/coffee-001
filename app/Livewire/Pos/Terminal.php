@@ -2,9 +2,10 @@
 
 namespace App\Livewire\Pos;
 
-use App\Livewire\Concerns\DispatchesToasts;
+use App\Enums\PosOrderStatus;
 use App\Enums\PosPaymentMethod;
 use App\Enums\ProductItemType;
+use App\Livewire\Concerns\DispatchesToasts;
 use App\Models\Branch;
 use App\Models\BusinessSetting;
 use App\Models\PosOrder;
@@ -65,7 +66,7 @@ class Terminal extends Component
 
         $open = PosOrder::query()
             ->where('branch_id', $branch->id)
-            ->where('status', \App\Enums\PosOrderStatus::Open)
+            ->where('status', PosOrderStatus::Open)
             ->where('cashier_id', $user->id)
             ->latest('id')
             ->first();
@@ -260,6 +261,19 @@ class Terminal extends Component
         try {
             $method = PosPaymentMethod::from($this->paymentMethod);
             $order = $checkout->pay($this->currentOrder(), $method, Auth::guard('tenant')->user());
+            $this->receiptOrderId = $order->id;
+            $this->mobileCartOpen = false;
+            $this->dispatch('pos-receipt-opened', autoprint: (bool) config('pos.auto_print_receipt'));
+        } catch (\Throwable $e) {
+            report($e);
+            $this->toastError($e->getMessage());
+        }
+    }
+
+    public function unpaidAndPrint(PosCheckoutService $checkout): void
+    {
+        try {
+            $order = $checkout->checkoutUnpaid($this->currentOrder(), Auth::guard('tenant')->user());
             $this->receiptOrderId = $order->id;
             $this->mobileCartOpen = false;
             $this->dispatch('pos-receipt-opened', autoprint: (bool) config('pos.auto_print_receipt'));

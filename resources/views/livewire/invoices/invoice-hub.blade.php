@@ -1,8 +1,12 @@
 <div class="invoice-hub pb-24 lg:pb-8">
     <header class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-            <h1 class="app-page-title">{{ __('invoices.title') }}</h1>
-            <p class="app-page-lead">{{ __('invoices.subtitle') }}</p>
+            <h1 class="app-page-title">
+                {{ $typeFilter === 'credit_note' ? (__('admin_nav.items.sales_returns') ?: __('invoices.type.credit_note')) : __('invoices.title') }}
+            </h1>
+            <p class="app-page-lead">
+                {{ $typeFilter === 'credit_note' ? __('invoices.sales_returns_subtitle') : __('invoices.subtitle') }}
+            </p>
         </div>
         @can('invoices.issue')
             <a href="{{ route('admin.invoices.issue.default') }}" class="tap-action-primary min-h-11 text-sm font-semibold" data-testid="issue-invoice">
@@ -70,6 +74,16 @@
                     @endif
                     <a class="tap-action-muted min-h-11 px-4 text-sm" href="{{ route('admin.invoices.print', [$invoice]) }}" target="_blank" rel="noopener">{{ __('invoices.print') }}</a>
                     @can('invoices.issue')
+                        @if ($invoice->document_type->value !== 'credit_note')
+                            <button
+                                type="button"
+                                class="tap-action-muted min-h-11 px-4 text-sm"
+                                wire:click="issueCreditNote({{ $invoice->id }})"
+                                wire:confirm="{{ __('invoices.confirm_issue_credit_note', ['number' => $invoice->displayNumber()]) }}"
+                                wire:loading.attr="disabled"
+                                data-testid="invoice-issue-credit-{{ $invoice->id }}"
+                            >{{ __('invoices.action_issue_credit_note') }}</button>
+                        @endif
                         @if ($status['can_resubmit'])
                             <button
                                 type="button"

@@ -8,7 +8,7 @@
     $canInvoicesHub = $canIssueInvoices || $canReports;
     $showStorefront = $canReports && $tenant && ($tenant->isCafeTheme() || $tenant->hasThemedStorefront());
     $showSettings = $canBusiness || $canStaff || $showStorefront;
-    $showCatalog = $canInventory || $canReports;
+    $showCatalog = $canInventory;
     $showReports = $canReports || $branchParam;
     $altInvoiceMode = $tenant?->defaultInvoiceDocumentType()->value ?? 'simplified';
 @endphp
@@ -60,12 +60,6 @@
         <a href="{{ localized_route('admin.inventory') }}" @class(['app-nav-link', 'app-nav-link--active' => $active === 'inventory'])>
             <x-app.icon name="cube" class="h-5 w-5 shrink-0" />
             <span class="app-sidebar__label">{{ __('inventory.nav') }}</span>
-        </a>
-    @endif
-    @if ($canReports)
-        <a href="{{ localized_route('admin.customers') }}" @class(['app-nav-link', 'app-nav-link--active' => $active === 'customers'])>
-            <x-app.icon name="users" class="h-5 w-5 shrink-0" />
-            <span class="app-sidebar__label">{{ __('customers.nav') }}</span>
         </a>
     @endif
 @endif

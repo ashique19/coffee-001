@@ -33,6 +33,7 @@ return array_replace($en, [
     'payment_method' => 'भुगतान का तरीका',
     'current_order' => 'मौजूदा ऑर्डर',
     'pay_and_print' => 'भुगतान और प्रिंट',
+    'unpaid_and_print' => 'अदत्त और प्रिंट',
     'subtotal_ex_vat' => 'उप-योग (VAT के बिना)',
     'vat' => 'VAT',
     'total_inc_vat' => 'कुल (VAT सहित)',

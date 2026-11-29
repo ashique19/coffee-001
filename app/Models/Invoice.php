@@ -4,7 +4,9 @@ namespace App\Models;
 
 use App\Enums\InvoiceDocumentType;
 use App\Enums\InvoiceStatus;
+use App\Enums\PosOrderStatus;
 use App\Exceptions\IssuedInvoiceImmutableException;
+use App\Support\Invoicing\ZHeartSubmissionOutcome;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -75,6 +77,7 @@ class Invoice extends Model
 
     /**
      * @template T
+     *
      * @param  callable(): T  $callback
      * @return T
      */
@@ -108,6 +111,77 @@ class Invoice extends Model
     public function isIssued(): bool
     {
         return $this->status === InvoiceStatus::Issued;
+    }
+
+    public function isCancelled(): bool
+    {
+        if ($this->status === InvoiceStatus::Voided) {
+            return true;
+        }
+
+        if (data_get($this->payload, 'status') === 'cancelled' || filled(data_get($this->payload, 'cancelled_at'))) {
+            return true;
+        }
+
+        if ($this->source_type === PosOrder::class && $this->source_id !== null) {
+            $order = PosOrder::query()->find($this->source_id);
+            if ($order?->status === PosOrderStatus::Cancelled) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public function isPaid(): bool
+    {
+        if ($this->isCancelled()) {
+            return false;
+        }
+
+        $ps = data_get($this->payload, 'payment_status');
+        if ($ps === 'unpaid') {
+            return false;
+        }
+
+        if ($ps === 'paid' || filled(data_get($this->payload, 'paid_at'))) {
+            return true;
+        }
+
+        if ($this->source_type === PosOrder::class && $this->source_id !== null) {
+            $order = PosOrder::query()->find($this->source_id);
+            if ($order !== null) {
+                return $order->status === PosOrderStatus::Paid;
+            }
+        }
+
+        return filled(data_get($this->payload, 'payment_method'));
+    }
+
+    public function isUnpaid(): bool
+    {
+        if ($this->isCancelled()) {
+            return false;
+        }
+
+        if ($this->document_type === InvoiceDocumentType::CreditNote) {
+            return false;
+        }
+
+        return ! $this->isPaid();
+    }
+
+    public function paymentStatus(): string
+    {
+        if ($this->isCancelled()) {
+            return 'cancelled';
+        }
+
+        if ($this->document_type === InvoiceDocumentType::CreditNote) {
+            return 'credited';
+        }
+
+        return $this->isPaid() ? 'paid' : 'unpaid';
     }
 
     /**
@@ -175,17 +249,17 @@ class Invoice extends Model
 
     public function isSubmissionRetry(): bool
     {
-        return data_get($this->payload, 'zheart_outcome') === \App\Support\Invoicing\ZHeartSubmissionOutcome::RETRY;
+        return data_get($this->payload, 'zheart_outcome') === ZHeartSubmissionOutcome::RETRY;
     }
 
     public function isSubmissionRejected(): bool
     {
-        return data_get($this->payload, 'zheart_outcome') === \App\Support\Invoicing\ZHeartSubmissionOutcome::REJECTED;
+        return data_get($this->payload, 'zheart_outcome') === ZHeartSubmissionOutcome::REJECTED;
     }
 
     public function isSubmissionAccepted(): bool
     {
-        return data_get($this->payload, 'zheart_outcome') === \App\Support\Invoicing\ZHeartSubmissionOutcome::ACCEPTED;
+        return data_get($this->payload, 'zheart_outcome') === ZHeartSubmissionOutcome::ACCEPTED;
     }
 
     /**
@@ -236,7 +310,7 @@ class Invoice extends Model
 
             if (! empty($signed['message'])) {
                 $payload['zheart_last_error'] = (string) $signed['message'];
-            } elseif (($signed['outcome'] ?? null) === \App\Support\Invoicing\ZHeartSubmissionOutcome::ACCEPTED) {
+            } elseif (($signed['outcome'] ?? null) === ZHeartSubmissionOutcome::ACCEPTED) {
                 unset($payload['zheart_last_error']);
             }
 

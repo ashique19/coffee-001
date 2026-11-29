@@ -27,7 +27,8 @@ it('groups the admin sidebar with distinct labels on desktop and in the mobile d
         ->toContain('End of day')
         ->toContain('New invoice')
         ->toContain('app-sidebar__group')
-        ->not->toContain('Simplified invoice');
+        ->not->toContain('Simplified invoice')
+        ->not->toContain(localized_route('admin.customers'));
 
     expect(preg_match('/>EOD</', $html))->toBe(0);
 });

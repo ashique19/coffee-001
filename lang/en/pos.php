@@ -67,6 +67,7 @@ return [
     'card_terminal_total' => 'Card terminal total',
     'cash_count_hint' => 'Queue with EOD totals before closing the shift.',
     'pay_and_print' => 'Pay & print receipt',
+    'unpaid_and_print' => 'Unpaid and print',
     'processing' => 'Processing…',
     'empty_catalog' => 'No products in this category.',
     'empty_branches' => 'No branches configured for this business yet.',

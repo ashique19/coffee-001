@@ -1,18 +1,15 @@
 <?php
 
+use App\Http\Controllers\Admin\AnalyticsExportController;
 use App\Http\Controllers\Admin\Auth\ForgotPasswordController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\Auth\ResetPasswordController;
-use App\Http\Controllers\Admin\AnalyticsExportController;
+use App\Http\Controllers\Admin\InvoicePdfController;
 use App\Http\Controllers\Admin\InvoicePrintController;
 use App\Http\Controllers\Admin\Pos\ReceiptController;
 use App\Http\Middleware\EnsureBranchActiveForPos;
 use App\Http\Middleware\EnsureBusinessManageAccess;
-use App\Http\Middleware\EnsureInventoryAccess;
-use App\Http\Middleware\EnsureInvoicesAccess;
 use App\Http\Middleware\EnsurePosAccess;
-use App\Http\Middleware\EnsureReportsAccess;
-use App\Http\Middleware\EnsureStaffManageAccess;
 use App\Http\Middleware\RedirectIfBusinessGuest;
 use App\Livewire\Admin\AdminDashboard;
 use App\Livewire\Admin\BusinessSettings;
@@ -29,6 +26,7 @@ use App\Livewire\Pos\Home;
 use App\Livewire\Pos\OrderHistory;
 use App\Livewire\Pos\Terminal;
 use App\Livewire\Reports\OwnerAnalytics;
+use App\Models\BusinessSetting;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(RedirectIfBusinessGuest::class)->group(function (): void {
@@ -70,7 +68,7 @@ Route::prefix('admin')->middleware('auth:tenant')->group(function (): void {
     Route::middleware('invoices.access')->group(function (): void {
         Route::get('/invoices', InvoiceHub::class)->name('admin.invoices');
         Route::get('/invoices/issue', function () {
-            $mode = \App\Models\BusinessSetting::singleton()->defaultInvoiceDocumentType()->value;
+            $mode = BusinessSetting::singleton()->defaultInvoiceDocumentType()->value;
 
             return redirect()->route('admin.invoices.issue', ['mode' => $mode]);
         })->name('admin.invoices.issue.default');
@@ -78,6 +76,7 @@ Route::prefix('admin')->middleware('auth:tenant')->group(function (): void {
             ->where('mode', 'standard|simplified')
             ->name('admin.invoices.issue');
         Route::get('/invoices/{invoice}/print', InvoicePrintController::class)->name('admin.invoices.print');
+        Route::get('/invoices/{invoice}/pdf', InvoicePdfController::class)->name('admin.invoices.pdf');
     });
 
     Route::middleware(EnsurePosAccess::class)->prefix('pos')->name('admin.pos.')->group(function (): void {

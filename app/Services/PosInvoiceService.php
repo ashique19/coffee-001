@@ -32,8 +32,8 @@ class PosInvoiceService
 
     public function issueSimplifiedInvoiceForOrder(PosOrder $order): Invoice
     {
-        if ($order->status !== PosOrderStatus::Paid) {
-            throw new \InvalidArgumentException('Only paid orders can be invoiced.');
+        if ($order->status !== PosOrderStatus::Paid && $order->status !== PosOrderStatus::Unpaid) {
+            throw new \InvalidArgumentException('Only paid or unpaid submitted orders can be invoiced.');
         }
 
         if ($order->invoice_id !== null) {
@@ -62,6 +62,7 @@ class PosInvoiceService
                 'loyalty_discount_ex_vat' => (float) $order->loyalty_discount_ex_vat,
                 'loyalty_points_redeemed' => $order->loyalty_points_redeemed,
                 'payment_method' => $order->payment_method,
+                'payment_status' => $order->status === PosOrderStatus::Paid ? 'paid' : 'unpaid',
             ]),
         ])->save();
 
@@ -74,8 +75,8 @@ class PosInvoiceService
 
     public function issueStandardInvoiceForOrder(PosOrder $order): Invoice
     {
-        if ($order->status !== PosOrderStatus::Paid) {
-            throw new \InvalidArgumentException('Only paid orders can be invoiced.');
+        if ($order->status !== PosOrderStatus::Paid && $order->status !== PosOrderStatus::Unpaid) {
+            throw new \InvalidArgumentException('Only paid or unpaid submitted orders can be invoiced.');
         }
 
         if ($order->invoice_id !== null) {
@@ -104,6 +105,7 @@ class PosInvoiceService
                 'loyalty_discount_ex_vat' => (float) $order->loyalty_discount_ex_vat,
                 'loyalty_points_redeemed' => $order->loyalty_points_redeemed,
                 'payment_method' => $order->payment_method,
+                'payment_status' => $order->status === PosOrderStatus::Paid ? 'paid' : 'unpaid',
                 ...$buyer,
             ]),
         ])->save();

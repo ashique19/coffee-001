@@ -3,6 +3,7 @@
 namespace App\Support\Invoicing;
 
 use App\Enums\InvoiceDocumentType;
+use App\Enums\PosOrderStatus;
 use App\Models\BusinessSetting;
 use App\Models\Invoice;
 use App\Models\PosOrder;
@@ -79,6 +80,34 @@ final class InvoicePrintSheet
 
         $seller = InvoiceSellerBlock::forInvoice($invoice, $business);
 
+        $isCreditOrDebit = in_array($docType, [InvoiceDocumentType::CreditNote, InvoiceDocumentType::DebitNote], true);
+        $referenced = $invoice->referencedInvoice
+            ?? ($invoice->referenced_invoice_id ? Invoice::query()->find($invoice->referenced_invoice_id) : null);
+
+        $referencedNumber = $referenced?->officialOrDocumentNumber()
+            ?? $referenced?->displayNumber()
+            ?? data_get($payload, 'referenced_invoice_number');
+
+        $referencedDate = $referenced?->issued_at?->timezone('Asia/Riyadh')->format('Y-m-d')
+            ?? data_get($payload, 'referenced_invoice_date');
+
+        $reason = trim((string) (
+            $payload['refund_reason']
+            ?? $payload['note_reason']
+            ?? ''
+        ));
+
+        $creditDetails = $isCreditOrDebit ? [
+            'is_credit_note' => $docType === InvoiceDocumentType::CreditNote,
+            'document_type' => $docType->value,
+            'referenced_invoice_number' => $referencedNumber,
+            'referenced_invoice_date' => $referencedDate,
+            'reason' => $reason !== '' ? $reason : null,
+            'amount_credited' => (float) ($totals['total_inc_vat'] ?? 0),
+            'vat_credited' => (float) ($totals['total_vat'] ?? 0),
+            'subtotal_credited' => (float) ($totals['subtotal_ex_vat'] ?? 0),
+        ] : null;
+
         return [
             'seller_en' => $seller['name_en'],
             'seller_ar' => $seller['name_ar'],
@@ -119,6 +148,7 @@ final class InvoicePrintSheet
             'theme_colors' => is_array($theme['colors'] ?? null) ? $theme['colors'] : [],
             'theme_font' => (string) ($theme['font'] ?? 'Instrument Sans'),
             'theme_font_ar' => (string) ($theme['font_ar'] ?? 'Tajawal'),
+            'credit_details' => $creditDetails,
         ];
     }
 
@@ -128,12 +158,17 @@ final class InvoicePrintSheet
      */
     private static function paymentLabels(Invoice $invoice, ?PosOrder $order, array $payload): array
     {
+        if ($invoice->isUnpaid() || ($order && $order->status === PosOrderStatus::Unpaid)) {
+            return ['en' => 'Unpaid', 'ar' => 'غير مدفوع'];
+        }
+
         $method = strtolower(trim((string) ($order?->payment_method?->value ?? $order?->payment_method ?? $payload['payment_method'] ?? 'cash')));
 
         return match ($method) {
             'mada' => ['en' => 'MADA', 'ar' => 'مدى'],
             'card', 'credit_card' => ['en' => 'Card', 'ar' => 'بطاقة'],
             'bank', 'transfer' => ['en' => 'Bank transfer', 'ar' => 'تحويل بنكي'],
+            'other', 'others' => ['en' => 'Other', 'ar' => 'أخرى'],
             default => ['en' => 'Cash', 'ar' => 'نقداً'],
         };
     }

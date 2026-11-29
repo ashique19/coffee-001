@@ -32,6 +32,7 @@ return [
     'payment_method' => 'পেমেন্ট পদ্ধতি',
     'current_order' => 'বর্তমান অর্ডার',
     'pay_and_print' => 'পেমেন্ট ও প্রিন্ট',
+    'unpaid_and_print' => 'বাকি ও প্রিন্ট',
     'subtotal_ex_vat' => 'সাবটোটাল (ভ্যাট ছাড়া)',
     'vat' => 'ভ্যাট',
     'total_inc_vat' => 'মোট (ভ্যাটসহ)',

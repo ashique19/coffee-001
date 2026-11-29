@@ -5,13 +5,13 @@ namespace App\Services\Pos;
 use App\Enums\InvoiceDocumentType;
 use App\Enums\PosOrderStatus;
 use App\Enums\PosPaymentMethod;
+use App\Exceptions\InsufficientIngredientStockException;
 use App\Models\BusinessSetting;
 use App\Models\Invoice;
 use App\Models\PosOrder;
 use App\Models\StaffUser;
-use App\Services\Loyalty\LoyaltyService;
-use App\Exceptions\InsufficientIngredientStockException;
 use App\Services\Inventory\IngredientStockService;
+use App\Services\Loyalty\LoyaltyService;
 use App\Services\Operations\InventoryDeductionService;
 use App\Services\PosInvoiceService;
 use App\Support\Invoicing\StandardBuyerPayload;
@@ -46,7 +46,7 @@ class PosCheckoutService
             StandardBuyerPayload::fromCustomer($order->customer);
         }
 
-        return DB::transaction(function () use ($order, $method, $cashier, $tenant) {
+        return DB::transaction(function () use ($order, $method, $cashier) {
             /** @var PosOrder $locked */
             $locked = PosOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             if ($locked->status !== PosOrderStatus::Open) {
@@ -70,6 +70,55 @@ class PosCheckoutService
             $fresh = $locked->fresh();
             $this->ingredientStock->deductForPaidOrder($fresh, $cashier->id);
             $this->loyaltyService->earnForPaidOrder($fresh);
+            $this->posInvoiceService->issueInvoiceForOrder($fresh);
+
+            return $fresh->fresh();
+        });
+    }
+
+    public function checkoutUnpaid(PosOrder $order, StaffUser $cashier): PosOrder
+    {
+        if ($order->status !== PosOrderStatus::Open) {
+            throw new \InvalidArgumentException('Only open orders can be checked out.');
+        }
+
+        if ($order->line_items === []) {
+            throw new \InvalidArgumentException('Cannot checkout an empty order.');
+        }
+
+        if ($cashier->branch_id !== null && (int) $cashier->branch_id !== (int) $order->branch_id) {
+            throw new \InvalidArgumentException('Cashier cannot checkout orders for another branch.');
+        }
+
+        $tenant = BusinessSetting::singleton();
+        if ($tenant->defaultInvoiceDocumentType() === InvoiceDocumentType::Standard) {
+            $order->loadMissing('customer');
+            StandardBuyerPayload::fromCustomer($order->customer);
+        }
+
+        return DB::transaction(function () use ($order, $cashier) {
+            /** @var PosOrder $locked */
+            $locked = PosOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== PosOrderStatus::Open) {
+                throw new \InvalidArgumentException('Only open orders can be checked out.');
+            }
+
+            $locked->loadMissing('branch');
+            try {
+                $this->ingredientStock->assertOrderFulfillable($locked, $locked->branch);
+            } catch (InsufficientIngredientStockException $e) {
+                throw $e;
+            }
+
+            $locked->forceFill([
+                'status' => PosOrderStatus::Unpaid,
+                'payment_method' => null,
+                'cashier_id' => $cashier->id,
+                'paid_at' => null,
+            ])->save();
+
+            $fresh = $locked->fresh();
+            $this->ingredientStock->deductForPaidOrder($fresh, $cashier->id);
             $this->posInvoiceService->issueInvoiceForOrder($fresh);
 
             return $fresh->fresh();
