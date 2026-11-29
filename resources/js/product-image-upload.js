@@ -151,7 +151,7 @@ async function prepareProductImageForUpload(file, labels) {
 }
 
 export function registerProductImageUpload(Alpine) {
-    Alpine.data('productImageUpload', (config = {}) => ({
+    const factory = (config = {}) => ({
         wireProp: config.wireProp ?? 'productImageUpload',
         previewUrl: '',
         storedPreview: config.initialPreview ?? '',
@@ -166,8 +166,28 @@ export function registerProductImageUpload(Alpine) {
         error: '',
         labels: config.labels ?? {},
 
+        get preview() {
+            return this.previewUrl;
+        },
+
         get hasPreview() {
             return typeof this.previewUrl === 'string' && this.previewUrl.length > 0;
+        },
+
+        get metadata() {
+            return this.metaLabel;
+        },
+
+        get uploading() {
+            return this.uploadInFlight;
+        },
+
+        get processing() {
+            return this.preparing;
+        },
+
+        get errorMessage() {
+            return this.error;
         },
 
         init() {
@@ -181,6 +201,14 @@ export function registerProductImageUpload(Alpine) {
                     this.previewUrl = val || '';
                 }
             });
+
+            if (this.$wire) {
+                this.$watch('$wire.productImageUrl', (val) => {
+                    if (! this.localPreviewUrl) {
+                        this.previewUrl = val ? (val.startsWith('http') || val.startsWith('/') ? val : `/${val}`) : '';
+                    }
+                });
+            }
         },
 
         revokeLocalPreview() {
@@ -208,9 +236,21 @@ export function registerProductImageUpload(Alpine) {
             }
         },
 
+        triggerFilePicker() {
+            const input = this.$refs?.fileInput || this.$el?.querySelector('input[type="file"]');
+            input?.click();
+        },
+
+        openPicker() {
+            this.triggerFilePicker();
+        },
+
+        handleFileSelect(event) {
+            return this.pickFile(event);
+        },
+
         async pickFile(event) {
-            const file = event.target.files?.[0];
-            event.target.value = '';
+            const file = event?.target?.files?.[0];
             if (! file) {
                 return;
             }
@@ -226,6 +266,10 @@ export function registerProductImageUpload(Alpine) {
                 this.syncMetaFromProcessed(processed);
                 this.preparing = false;
                 this.uploadInFlight = true;
+
+                if (! this.$wire || typeof this.$wire.upload !== 'function') {
+                    throw new Error(this.labels.failed_generic || 'Livewire upload not available.');
+                }
 
                 this.$wire.upload(
                     this.wireProp,
@@ -250,11 +294,21 @@ export function registerProductImageUpload(Alpine) {
                 this.preparing = false;
                 this.uploadInFlight = false;
                 this.error = err?.message || (this.labels.failed_generic || 'Could not process image.');
+            } finally {
+                if (event?.target) {
+                    event.target.value = '';
+                }
             }
         },
 
+        clearImage() {
+            this.removeImage();
+        },
+
         removeImage() {
-            this.$wire.call('removeProductImage');
+            if (this.$wire && typeof this.$wire.call === 'function') {
+                this.$wire.call('removeProductImage');
+            }
             this.revokeLocalPreview();
             this.previewUrl = '';
             this.storedPreview = '';
@@ -264,10 +318,13 @@ export function registerProductImageUpload(Alpine) {
             this.progress = 0;
             this.uploadInFlight = false;
             this.preparing = false;
+            const input = this.$refs?.fileInput || this.$el?.querySelector('input[type="file"]');
+            if (input) {
+                input.value = '';
+            }
         },
+    });
 
-        openPicker() {
-            this.$refs.fileInput?.click();
-        },
-    }));
+    Alpine.data('productImageUpload', factory);
+    window.productImageUpload = factory;
 }
