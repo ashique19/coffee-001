@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\HealthCheckController;
+use App\Http\Controllers\Storefront\PublicMenuDesignController;
 use App\Http\Controllers\Storefront\RobotsTxtController;
 use App\Http\Controllers\Storefront\SitemapController;
 use App\Http\Controllers\Storefront\WebManifestController;
@@ -21,6 +22,7 @@ Route::middleware([LoadBusinessSettings::class])->group(function (): void {
     Route::get('/site.webmanifest', WebManifestController::class)->name('storefront.manifest');
     Route::get('/', HomePage::class)->name('cafe.home');
     Route::get('/menu', MenuPage::class)->name('cafe.menu');
+    Route::get('/menu/design', PublicMenuDesignController::class)->name('cafe.menu.design');
     Route::redirect('/contact', '/#contact')->name('cafe.contact');
 });
 

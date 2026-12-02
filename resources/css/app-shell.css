@@ -14,6 +14,7 @@
         --app-accent: var(--cafe-accent, #d4a574);
         --app-shadow: 0 4px 24px -4px rgb(44 24 16 / 0.12);
         min-height: 100dvh;
+        overflow-x: clip;
         background: var(--app-bg);
         color: var(--app-text);
         font-family: 'Inter', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
@@ -313,7 +314,7 @@
     }
 
     .app-section-tabs {
-        @apply flex items-center gap-2;
+        @apply flex flex-wrap items-center gap-2;
     }
 
     .app-section-tabs--scroll {

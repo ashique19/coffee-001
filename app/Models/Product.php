@@ -24,6 +24,7 @@ class Product extends Model
         'image_url',
         'price_ex_vat',
         'vat_rate',
+        'calories',
         'sort_order',
         'is_active',
         'show_on_homepage',
@@ -35,6 +36,7 @@ class Product extends Model
         return [
             'price_ex_vat' => 'decimal:2',
             'vat_rate' => 'decimal:2',
+            'calories' => 'integer',
             'is_active' => 'boolean',
             'show_on_homepage' => 'boolean',
             'show_on_menu' => 'boolean',

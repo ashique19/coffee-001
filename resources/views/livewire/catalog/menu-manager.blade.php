@@ -1,13 +1,24 @@
-<div class="catalog-admin pb-24 lg:pb-8">
+<div class="catalog-admin max-w-full overflow-x-clip pb-24 lg:pb-8">
     <header class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+        <div class="min-w-0">
             <h1 class="app-page-title">{{ __('catalog.title') }}</h1>
             <p class="app-page-lead">{{ __('catalog.subtitle') }}</p>
         </div>
-        <p class="text-xs text-[var(--app-muted)]">{{ __('catalog.price_hint') }}</p>
+        <div class="flex flex-wrap items-center gap-2">
+            <a
+                href="{{ route('cafe.menu.design') }}"
+                target="_blank"
+                rel="noopener"
+                class="tap-action-muted inline-flex items-center gap-2 text-xs font-semibold"
+                data-testid="public-menu-design-btn"
+            >
+                <x-app.icon name="external" class="h-4 w-4 shrink-0" />
+                <span>{{ __('catalog.public_menu_design') }}</span>
+            </a>
+        </div>
     </header>
 
-    <div class="app-section-tabs">
+    <div class="app-section-tabs flex-wrap">
         @foreach (['products' => __('catalog.tab_products'), 'categories' => __('catalog.tab_categories'), 'modifiers' => __('catalog.tab_modifiers')] as $key => $label)
             <button
                 type="button"
@@ -93,6 +104,11 @@
                                 <p class="text-xs text-[var(--app-muted)] mt-1 flex items-center gap-1.5">
                                     <span class="inline-block h-1.5 w-1.5 rounded-full bg-[var(--app-accent,#c68b59)]"></span>
                                     <span class="truncate">{{ $product->category?->name_en ?? __('catalog.uncategorized_en') }}</span>
+                                    @if($product->calories !== null)
+                                        <span class="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+                                            {{ $product->calories }} {{ __('catalog.calories_unit') }}
+                                        </span>
+                                    @endif
                                 </p>
                                 <p class="mt-2 text-sm font-extrabold tabular-nums text-[var(--cafe-espresso,#2c1810)]">
                                     {{ number_format(\App\Support\VatPricing::incFromEx((float) $product->price_ex_vat, (float) $product->vat_rate), 2) }} <span class="text-xs font-semibold text-[var(--app-muted)]">SAR</span>
@@ -424,8 +440,55 @@
                     </details>
                 </div>
 
-                <x-form.input type="number" :label="__('catalog.price').' ('.($priceMode === 'inc' ? __('catalog.inc_short') : __('catalog.ex_short')).')'" name="productPriceInput" wire:model="productPriceInput" required />
-                <x-form.input type="number" :label="__('catalog.vat_rate')" name="productVatRate" wire:model="productVatRate" />
+                <div class="sm:col-span-2 rounded-2xl border p-3 space-y-3" style="border-color: var(--app-border)">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <x-form.toggle
+                            wire:model.live="productPriceIncVat"
+                            name="productPriceIncVat"
+                            :label="__('catalog.inc_vat')"
+                        />
+                        @if(is_numeric($productPriceInput) && (float) $productPriceInput >= 0)
+                            @php
+                                $previewRate = (float) $productVatRate;
+                                $previewVal = (float) $productPriceInput;
+                                $previewInc = $productPriceIncVat ? $previewVal : \App\Support\VatPricing::incFromEx($previewVal, $previewRate);
+                                $previewEx = $productPriceIncVat ? \App\Support\VatPricing::exFromInc($previewVal, $previewRate) : $previewVal;
+                            @endphp
+                            <span class="text-xs font-medium tabular-nums text-[var(--app-muted)]">
+                                {{ __('catalog.ex_vat') }}: {{ number_format($previewEx, 2) }} · {{ __('catalog.inc_vat') }}: {{ number_format($previewInc, 2) }} SAR
+                            </span>
+                        @endif
+                    </div>
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        <x-form.input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            :label="__('catalog.price').' ('.($productPriceIncVat ? __('catalog.inc_short') : __('catalog.ex_short')).')'"
+                            name="productPriceInput"
+                            wire:model.live.debounce.250ms="productPriceInput"
+                            required
+                        />
+                        <x-form.input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            max="100"
+                            :label="__('catalog.vat_rate')"
+                            name="productVatRate"
+                            wire:model.live.debounce.250ms="productVatRate"
+                        />
+                        <x-form.input
+                            type="number"
+                            step="1"
+                            min="0"
+                            :label="__('catalog.calories')"
+                            name="productCalories"
+                            wire:model="productCalories"
+                            placeholder="e.g. 120"
+                        />
+                    </div>
+                </div>
                 <fieldset class="sm:col-span-2">
                     <legend class="text-xs font-medium text-[var(--app-muted)]">{{ __('catalog.modifiers') }}</legend>
                     <div class="mt-2 flex flex-wrap gap-2">

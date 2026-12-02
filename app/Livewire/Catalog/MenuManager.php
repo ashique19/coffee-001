@@ -86,7 +86,11 @@ class MenuManager extends Component
 
     public string $productPriceInput = '';
 
+    public bool $productPriceIncVat = true;
+
     public float $productVatRate = 15.0;
+
+    public string $productCalories = '';
 
     public bool $productActive = true;
 
@@ -223,6 +227,8 @@ class MenuManager extends Component
             $this->productCategoryId = $product->product_category_id;
             $this->productImageUrl = (string) $product->image_url;
             $this->productVatRate = (float) $product->vat_rate;
+            $this->productCalories = $product->calories !== null ? (string) $product->calories : '';
+            $this->productPriceIncVat = true;
             $this->productActive = (bool) $product->is_active;
             $this->productShowOnHomepage = ProductStorefrontVisibility::columnsExist()
                 ? (bool) $product->show_on_homepage
@@ -231,9 +237,28 @@ class MenuManager extends Component
                 ? (bool) $product->show_on_menu
                 : true;
             $this->productModifierIds = $product->modifiers->pluck('id')->all();
-            $this->productPriceInput = $this->formatPriceForMode((float) $product->price_ex_vat, $this->productVatRate);
+            $this->productPriceInput = number_format(
+                VatPricing::incFromEx((float) $product->price_ex_vat, $this->productVatRate),
+                2,
+                '.',
+                ''
+            );
             $this->productItemType = $product->itemType()->value;
         }
+    }
+
+    public function updatedProductPriceIncVat(bool $value): void
+    {
+        if ($this->productPriceInput === '' || ! is_numeric($this->productPriceInput)) {
+            return;
+        }
+
+        $current = (float) $this->productPriceInput;
+        $converted = $value
+            ? VatPricing::incFromEx($current, (float) $this->productVatRate)
+            : VatPricing::exFromInc($current, (float) $this->productVatRate);
+
+        $this->productPriceInput = number_format($converted, 2, '.', '');
     }
 
     public function saveProduct(): void
@@ -251,7 +276,9 @@ class MenuManager extends Component
             'productImageUrl' => ['nullable', 'string', 'max:255'],
             'productImageUpload' => ['nullable', 'image', 'max:5120'],
             'productPriceInput' => ['required', 'numeric', 'min:0'],
+            'productPriceIncVat' => ['boolean'],
             'productVatRate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'productCalories' => ['nullable', 'integer', 'min:0', 'max:99999'],
             'productActive' => ['boolean'],
             'productShowOnHomepage' => ['boolean'],
             'productShowOnMenu' => ['boolean'],
@@ -274,7 +301,7 @@ class MenuManager extends Component
             $validated['productImageUrl'] = 'images/products/' . $filename;
         }
 
-        $priceEx = $this->priceMode === 'inc'
+        $priceEx = $this->productPriceIncVat
             ? VatPricing::exFromInc((float) $validated['productPriceInput'], (float) $validated['productVatRate'])
             : (float) $validated['productPriceInput'];
 
@@ -286,6 +313,7 @@ class MenuManager extends Component
             'image_url' => $validated['productImageUrl'] ?: null,
             'price_ex_vat' => $priceEx,
             'vat_rate' => (float) $validated['productVatRate'],
+            'calories' => $validated['productCalories'] !== null && $validated['productCalories'] !== '' ? (int) $validated['productCalories'] : null,
             'is_active' => $validated['productActive'],
             'item_type' => $validated['productItemType'],
         ];
@@ -576,7 +604,9 @@ class MenuManager extends Component
         $this->productImageUrl = '';
         $this->productImageUpload = null;
         $this->productPriceInput = '';
+        $this->productPriceIncVat = true;
         $this->productVatRate = 15.0;
+        $this->productCalories = '';
         $this->productActive = true;
         $this->productShowOnHomepage = false;
         $this->productShowOnMenu = true;
@@ -607,6 +637,7 @@ class MenuManager extends Component
             'productImageUrl' => ['nullable', 'string', 'max:255'],
             'productPriceInput' => ['required', 'numeric', 'min:0'],
             'productVatRate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'productCalories' => ['nullable', 'integer', 'min:0', 'max:99999'],
             'modifierNameEn' => ['required', 'string', 'max:160'],
             'modifierPriceInput' => ['required', 'numeric', 'min:0'],
             'modifierVatRate' => ['required', 'numeric', 'min:0', 'max:100'],
