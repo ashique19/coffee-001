@@ -490,11 +490,27 @@
                     </div>
                 </div>
                 <fieldset class="sm:col-span-2">
-                    <legend class="text-xs font-medium text-[var(--app-muted)]">{{ __('catalog.modifiers') }}</legend>
-                    <div class="mt-2 flex flex-wrap gap-2">
+                    <legend class="text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">{{ __('catalog.modifiers') }}</legend>
+                    <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                         @foreach($modifiers as $mod)
-                            <label class="flex items-center gap-1 rounded-full px-2 py-1 text-xs ring-1" style="border-color: var(--app-border)">
-                                <input type="checkbox" value="{{ $mod->id }}" wire:model="productModifierIds"> {{ $mod->name_en }}
+                            <label
+                                wire:key="product-mod-switch-{{ $mod->id }}"
+                                class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-xs font-medium transition select-none hover:bg-[var(--app-surface-hover,#f8fafc)] has-[:checked]:border-emerald-500/60 has-[:checked]:bg-emerald-50/70 dark:has-[:checked]:bg-emerald-950/30"
+                                style="border-color: var(--app-border)"
+                            >
+                                <span class="min-w-0 truncate text-[var(--app-text)]">
+                                    {{ $mod->name_en }}
+                                </span>
+                                <span class="relative inline-flex shrink-0 items-center" dir="ltr">
+                                    <input
+                                        type="checkbox"
+                                        value="{{ $mod->id }}"
+                                        wire:model="productModifierIds"
+                                        class="peer sr-only"
+                                    >
+                                    <span class="h-5 w-9 rounded-full bg-slate-300 transition-colors duration-200 ease-in-out peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--app-accent)] peer-focus-visible:ring-offset-1 dark:bg-slate-600"></span>
+                                    <span class="pointer-events-none absolute start-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ease-in-out peer-checked:translate-x-4"></span>
+                                </span>
                             </label>
                         @endforeach
                     </div>
