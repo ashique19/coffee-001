@@ -21,6 +21,7 @@ final class AppShellNav
             str_contains($name, 'admin.pos.eod') => 'eod',
             str_contains($name, 'admin.pos.ops') => 'ops',
             str_contains($name, 'admin.reports') => 'analytics',
+            str_contains($name, 'admin.vat-returns') => 'vat-returns',
             str_contains($name, 'admin.storefront') => 'storefront',
             str_contains($name, 'admin.customers') => 'customers',
             str_contains($name, 'admin.invoices.issue') => 'invoices-issue',

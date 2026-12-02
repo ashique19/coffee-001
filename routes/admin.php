@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\Auth\ResetPasswordController;
 use App\Http\Controllers\Admin\InvoicePdfController;
 use App\Http\Controllers\Admin\InvoicePrintController;
 use App\Http\Controllers\Admin\Pos\ReceiptController;
+use App\Http\Controllers\Admin\VatReturnDownloadController;
 use App\Http\Middleware\EnsureBranchActiveForPos;
 use App\Http\Middleware\EnsureBusinessManageAccess;
 use App\Http\Middleware\EnsurePosAccess;
@@ -26,6 +27,7 @@ use App\Livewire\Pos\Home;
 use App\Livewire\Pos\OrderHistory;
 use App\Livewire\Pos\Terminal;
 use App\Livewire\Reports\OwnerAnalytics;
+use App\Livewire\Reports\VatReturns;
 use App\Models\BusinessSetting;
 use Illuminate\Support\Facades\Route;
 
@@ -61,6 +63,9 @@ Route::prefix('admin')->middleware('auth:tenant')->group(function (): void {
     Route::middleware('reports.access')->group(function (): void {
         Route::get('/reports', OwnerAnalytics::class)->name('admin.reports');
         Route::get('/reports/export.csv', AnalyticsExportController::class)->name('admin.reports.export');
+        Route::get('/vat-returns', VatReturns::class)->name('admin.vat-returns');
+        Route::get('/vat-returns/{periodKey}/pack.pdf', [VatReturnDownloadController::class, 'packPdf'])->name('admin.vat-returns.pack-pdf');
+        Route::get('/vat-returns/{periodKey}/sales-register.csv', [VatReturnDownloadController::class, 'salesRegisterCsv'])->name('admin.vat-returns.sales-register-csv');
         Route::get('/customers', CustomerHub::class)->name('admin.customers');
         Route::get('/storefront', StorefrontSettings::class)->name('admin.storefront');
     });

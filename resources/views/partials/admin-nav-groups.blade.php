@@ -71,6 +71,10 @@
             <x-app.icon name="chart" class="h-5 w-5 shrink-0" />
             <span class="app-sidebar__label">{{ __('reports.nav') }}</span>
         </a>
+        <a href="{{ localized_route('admin.vat-returns') }}" @class(['app-nav-link', 'app-nav-link--active' => $active === 'vat-returns'])>
+            <x-app.icon name="document" class="h-5 w-5 shrink-0" />
+            <span class="app-sidebar__label">VAT Returns</span>
+        </a>
     @endif
     @if ($branchParam)
         <a href="{{ localized_route('admin.pos.ops', [$branchParam]) }}" @class(['app-nav-link', 'app-nav-link--active' => $active === 'ops'])>
