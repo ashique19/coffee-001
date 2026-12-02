@@ -181,14 +181,14 @@
                                         <div class="min-w-0 flex-1">
                                             <p class="text-sm font-bold leading-snug text-[#1F3B2C] sm:text-[15px]">
                                                 <span>{{ $item['name_en'] }}</span>
-                                                @if($item['calories'] !== null)
+                                                @if(($item['calories'] ?? 0) > 0)
                                                     <span class="ms-1 text-xs font-semibold text-[#225B3A]/80">({{ $item['calories'] }} Cal)</span>
                                                 @endif
                                             </p>
                                             @if($item['name_ar'])
                                                 <p class="font-ar mt-0.5 text-sm font-semibold leading-snug text-[#1F3B2C]/85" dir="rtl">
                                                     <span>{{ $item['name_ar'] }}</span>
-                                                    @if($item['calories'] !== null)
+                                                    @if(($item['calories'] ?? 0) > 0)
                                                         <span class="me-1 text-xs font-medium text-[#225B3A]/75">({{ $item['calories'] }} سعرة)</span>
                                                     @endif
                                                 </p>
