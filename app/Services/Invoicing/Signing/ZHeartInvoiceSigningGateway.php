@@ -28,6 +28,24 @@ final class ZHeartInvoiceSigningGateway implements InvoiceSigningGateway
         }
 
         $integrationOn = $request->business->invoicingIntegrationEnabled();
+        if (! $integrationOn) {
+            return [
+                'icv' => null,
+                'hash' => null,
+                'qr_tlv' => null,
+                'signed_xml' => null,
+                'invoice_number' => $invoice->document_number,
+                'invoice_uuid' => $request->invoiceUuid,
+                'outcome' => null,
+                'reporting_status' => 'local_only',
+                'submission_skip_reason' => 'integration_disabled',
+                'environment' => 'local',
+                'submitted' => false,
+                'request_id' => null,
+                'message' => null,
+            ];
+        }
+
         $envSubmit = (bool) config('zheart.auto_submit_signed');
         $autoSubmitSigned = $envSubmit && $integrationOn;
         $submissionSkipReason = null;
@@ -41,9 +59,7 @@ final class ZHeartInvoiceSigningGateway implements InvoiceSigningGateway
                 $result = $this->submitPayload($request, $payload);
             } else {
                 $result = $this->client->sign($payload);
-                $submissionSkipReason = ! $integrationOn && $envSubmit
-                    ? 'integration_disabled'
-                    : (! $envSubmit ? 'submit_disabled' : null);
+                $submissionSkipReason = ! $envSubmit ? 'submit_disabled' : null;
             }
         } catch (ZHeartApiException $e) {
             if (in_array($e->outcome(), [ZHeartSubmissionOutcome::RETRY, ZHeartSubmissionOutcome::REJECTED], true)) {

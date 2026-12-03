@@ -18,6 +18,10 @@ beforeEach(function (): void {
     $this->withoutVite();
     (new DemoFancyCoffeeSeeder)->run();
     $this->tenant = BusinessSetting::singleton();
+    $settings = $this->tenant->settings ?? [];
+    data_set($settings, 'invoicing.integration_enabled', true);
+    $this->tenant->forceFill(['settings' => $settings])->save();
+
     $this->owner = StaffUser::query()
         ->where('email', 'owner@fancy-coffee.test')
         ->firstOrFail();

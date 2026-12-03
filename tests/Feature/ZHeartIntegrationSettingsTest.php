@@ -55,7 +55,7 @@ it('stores submission skip when integration is disabled but env submit is on', f
 
     expect($issued->payload['zheart_submission_skip'])->toBe('integration_disabled');
 
-    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/invoices/sign'));
+    Http::assertNothingSent();
 
     $label = ReceiptSigningStatusLabel::forInvoice(Invoice::query()->findOrFail($issued->id));
     expect($label['tone'])->toBe('skipped');

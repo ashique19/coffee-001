@@ -58,6 +58,14 @@ class VatReturns extends Component
     {
         $this->errorMessage = null;
 
+        if (! $this->tenant?->invoicingIntegrationEnabled()) {
+            $this->errorMessage = 'ZATCA / Z-Heart integration is currently disabled in Business Settings.';
+            $this->periods = [];
+            $this->periodDetail = null;
+
+            return;
+        }
+
         try {
             $res = $client->listVatReturns();
             $data = $res['data'];
