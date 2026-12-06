@@ -81,16 +81,28 @@
                         <div class="flex flex-1 flex-col gap-2 p-3">
                             <strong class="text-sm leading-snug">{{ $product->displayName() }}</strong>
                             @if($product->modifiers->isNotEmpty())
-                                <div class="space-y-1 text-xs">
+                                <div class="flex flex-wrap gap-1.5" role="group" aria-label="{{ __('catalog.modifiers') }}">
                                     @foreach($product->modifiers as $mod)
-                                        <label class="flex min-h-10 items-center gap-2 rounded-lg border bg-[var(--app-bg)] px-2" style="border-color: var(--app-border)">
-                                            <input type="checkbox" class="h-4 w-4"
-                                                wire:click="toggleModifier({{ $product->id }}, {{ $mod->id }})"
-                                                wire:loading.attr="disabled"
-                                                wire:target="toggleModifier({{ $product->id }}, {{ $mod->id }})"
-                                                {{ in_array($mod->id, $selectedModifiers[$product->id] ?? [], true) ? 'checked' : '' }}>
+                                        @php
+                                            $modSelected = in_array($mod->id, $selectedModifiers[$product->id] ?? [], true);
+                                        @endphp
+                                        <button
+                                            type="button"
+                                            wire:click="toggleModifier({{ $product->id }}, {{ $mod->id }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="toggleModifier({{ $product->id }}, {{ $mod->id }})"
+                                            aria-pressed="{{ $modSelected ? 'true' : 'false' }}"
+                                            @class([
+                                                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer select-none',
+                                                'border-emerald-600 bg-emerald-600 text-white shadow-xs' => $modSelected,
+                                                'border-[var(--app-border)] bg-[var(--app-bg)] text-[var(--app-text)] hover:border-[var(--app-accent)]' => ! $modSelected,
+                                            ])
+                                        >
+                                            @if($modSelected)
+                                                <span aria-hidden="true">✓</span>
+                                            @endif
                                             <span>{{ $mod->displayName() }}</span>
-                                        </label>
+                                        </button>
                                     @endforeach
                                 </div>
                             @endif
