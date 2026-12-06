@@ -78,9 +78,9 @@ test('public menu design page renders bilingual prices, calories, and print/QR c
         'show_on_menu' => true,
     ]);
 
-    $response = $this->get(route('cafe.menu.design'));
-
-    $response->assertOk()
+    // Guests see the menu but NOT Print Menu / Print QR buttons
+    $this->get(route('cafe.menu.design'))
+        ->assertOk()
         ->assertSee('Cold Drinks')
         ->assertSee('مشروبات باردة')
         ->assertSee('Ice Matcha')
@@ -88,6 +88,13 @@ test('public menu design page renders bilingual prices, calories, and print/QR c
         ->assertSee('(280 Cal)')
         ->assertSee('18 SR')
         ->assertSee('١٨ ر.س')
+        ->assertDontSee('Print Menu')
+        ->assertDontSee('Print QR');
+
+    // Logged-in staff see Print Menu & Print QR buttons
+    $this->actingAs($this->owner, 'tenant')
+        ->get(route('cafe.menu.design'))
+        ->assertOk()
         ->assertSee('Print Menu')
         ->assertSee('Print QR')
         ->assertSee('data:image/png;base64,', false);

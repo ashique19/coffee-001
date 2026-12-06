@@ -82,46 +82,48 @@
     </style>
 </head>
 <body class="min-h-screen antialiased">
-    {{-- Top Action Header (hidden when printing) --}}
-    <header class="no-print sticky top-0 z-40 border-b border-white/15 bg-[#19452B]/95 backdrop-blur-md">
-        <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <div class="flex items-center gap-2.5 text-white min-w-0">
-                @if($logoUrl)
-                    <img src="{{ asset($logoUrl) }}" alt="{{ $brandNameEn }}" class="h-8 w-8 shrink-0 rounded-lg bg-white/10 object-contain p-0.5">
-                @endif
-                <span class="truncate text-sm font-bold tracking-wide uppercase">{{ $brandNameEn }}</span>
+    {{-- Top Action Header (only for logged-in staff; hidden when printing) --}}
+    @if(auth('tenant')->check())
+        <header class="no-print sticky top-0 z-40 border-b border-white/15 bg-[#19452B]/95 backdrop-blur-md">
+            <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div class="flex items-center gap-2.5 text-white min-w-0">
+                    @if($logoUrl)
+                        <img src="{{ asset($logoUrl) }}" alt="{{ $brandNameEn }}" class="h-8 w-8 shrink-0 rounded-lg bg-white/10 object-contain p-0.5">
+                    @endif
+                    <span class="truncate text-sm font-bold tracking-wide uppercase">{{ $brandNameEn }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        onclick="printMenuBoard()"
+                        class="inline-flex items-center gap-2 rounded-xl bg-[#F39221] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#dc7f14] cursor-pointer"
+                        data-testid="print-menu-btn"
+                    >
+                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="6 9 6 2 18 2 18 9"/>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                            <rect x="6" y="14" width="12" height="8"/>
+                        </svg>
+                        <span>{{ __('catalog.print_menu') }}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onclick="printMenuQr()"
+                        class="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-white/20 cursor-pointer"
+                        data-testid="print-qr-btn"
+                    >
+                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="3" width="7" height="7"/>
+                            <rect x="14" y="3" width="7" height="7"/>
+                            <rect x="3" y="14" width="7" height="7"/>
+                            <path d="M14 14h3v3h-3zM20 14h1v1h-1zM14 20h1v1h-1zM18 18h3v3h-3z"/>
+                        </svg>
+                        <span>{{ __('catalog.print_qr') }}</span>
+                    </button>
+                </div>
             </div>
-            <div class="flex items-center gap-2">
-                <button
-                    type="button"
-                    onclick="printMenuBoard()"
-                    class="inline-flex items-center gap-2 rounded-xl bg-[#F39221] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#dc7f14] cursor-pointer"
-                    data-testid="print-menu-btn"
-                >
-                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <polyline points="6 9 6 2 18 2 18 9"/>
-                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-                        <rect x="6" y="14" width="12" height="8"/>
-                    </svg>
-                    <span>{{ __('catalog.print_menu') }}</span>
-                </button>
-                <button
-                    type="button"
-                    onclick="printMenuQr()"
-                    class="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-white/20 cursor-pointer"
-                    data-testid="print-qr-btn"
-                >
-                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="3" y="3" width="7" height="7"/>
-                        <rect x="14" y="3" width="7" height="7"/>
-                        <rect x="3" y="14" width="7" height="7"/>
-                        <path d="M14 14h3v3h-3zM20 14h1v1h-1zM14 20h1v1h-1zM18 18h3v3h-3z"/>
-                    </svg>
-                    <span>{{ __('catalog.print_qr') }}</span>
-                </button>
-            </div>
-        </div>
-    </header>
+        </header>
+    @endif
 
     {{-- Printable Menu Board --}}
     <div id="menu-board-wrapper" class="mx-auto max-w-5xl px-3 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">
