@@ -303,9 +303,6 @@
                 <x-form.input :label="__('catalog.name_ar')" name="productNameAr" wire:model="productNameAr" dir="rtl" required wrapperClass="sm:col-span-2" />
                 @if($catalogI18nReady ?? false)
                     <x-form.input :label="__('catalog.name_bn')" name="productNameBn" wire:model="productNameBn" wrapperClass="sm:col-span-2" />
-                    <x-form.textarea :label="__('catalog.description_en')" name="productDescriptionEn" wire:model="productDescriptionEn" wrapperClass="sm:col-span-2" />
-                    <x-form.textarea :label="__('catalog.description_ar')" name="productDescriptionAr" wire:model="productDescriptionAr" dir="rtl" wrapperClass="sm:col-span-2" />
-                    <x-form.textarea :label="__('catalog.description_bn')" name="productDescriptionBn" wire:model="productDescriptionBn" wrapperClass="sm:col-span-2" />
                 @endif
                 <x-form.input :label="__('catalog.sku')" name="productSku" wire:model="productSku" />
                 <x-form.select :label="__('catalog.category')" name="productCategoryId" wire:model="productCategoryId">
@@ -314,6 +311,11 @@
                         <option value="{{ $cat->id }}">{{ $cat->name_en }}</option>
                     @endforeach
                 </x-form.select>
+                @if($catalogI18nReady ?? false)
+                    <x-form.textarea :label="__('catalog.description_en')" name="productDescriptionEn" wire:model="productDescriptionEn" rows="2" wrapperClass="sm:col-span-2" />
+                    <x-form.textarea :label="__('catalog.description_ar')" name="productDescriptionAr" wire:model="productDescriptionAr" dir="rtl" rows="2" wrapperClass="sm:col-span-2" />
+                    <x-form.textarea :label="__('catalog.description_bn')" name="productDescriptionBn" wire:model="productDescriptionBn" rows="2" wrapperClass="sm:col-span-2" />
+                @endif
 
                 @php
                     $initialProductPreview = $productImageUrl ? asset($productImageUrl) : '';

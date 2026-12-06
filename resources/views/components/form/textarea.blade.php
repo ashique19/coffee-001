@@ -1,9 +1,9 @@
-@props(['label', 'name', 'hint' => null, 'rows' => 3, 'required' => false, 'liveValidate' => true])
+@props(['label', 'name', 'hint' => null, 'rows' => 3, 'required' => false, 'liveValidate' => true, 'wrapperClass' => ''])
 
 @php
     $fieldInvalid = $errors->has($name);
 @endphp
-<label @class(['form-field', 'form-field--invalid' => $fieldInvalid])>
+<label @class(['form-field', 'form-field--invalid' => $fieldInvalid, $wrapperClass])>
     <span class="form-field__label">
         {{ $label }}
         @if($required)<span class="text-rose-600" aria-hidden="true">*</span>@endif
@@ -18,7 +18,7 @@
         @if($liveValidate)
             wire:blur="validateLiveField('{{ $name }}')"
         @endif
-        {{ $attributes->merge(['class' => 'form-field__control font-mono text-xs'.($fieldInvalid ? ' form-field__control--invalid' : '')]) }}
+        {{ $attributes->except('wrapperClass')->merge(['class' => 'form-field__control font-mono text-xs'.($fieldInvalid ? ' form-field__control--invalid' : '')]) }}
     >{{ $slot }}</textarea>
     @error($name)
         <span class="form-field__error" role="alert">{{ $message }}</span>
