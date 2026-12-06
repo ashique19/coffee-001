@@ -13,7 +13,7 @@ final class VatPricing
     {
         $divisor = 1 + ($vatRate / 100);
 
-        return $divisor > 0 ? round($incVat / $divisor, 2) : 0.0;
+        return $divisor > 0 ? round($incVat / $divisor, 4) : 0.0;
     }
 
     /**

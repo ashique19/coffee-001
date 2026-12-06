@@ -34,7 +34,7 @@ class Product extends Model
     protected function casts(): array
     {
         return [
-            'price_ex_vat' => 'decimal:2',
+            'price_ex_vat' => 'decimal:4',
             'vat_rate' => 'decimal:2',
             'calories' => 'integer',
             'is_active' => 'boolean',
