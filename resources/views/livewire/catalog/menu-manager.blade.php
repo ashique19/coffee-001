@@ -110,8 +110,23 @@
                                         </span>
                                     @endif
                                 </p>
+                                @php
+                                    $cardModPrices = $product->modifiers
+                                        ->map(fn ($m) => \App\Support\VatPricing::incFromEx(
+                                            $m->pivot?->price_ex_vat !== null ? (float) $m->pivot->price_ex_vat : (float) $product->price_ex_vat,
+                                            (float) $product->vat_rate
+                                        ))
+                                        ->filter(fn ($v) => $v >= 0);
+                                    $cardMin = $cardModPrices->isNotEmpty() ? $cardModPrices->min() : \App\Support\VatPricing::incFromEx((float) $product->price_ex_vat, (float) $product->vat_rate);
+                                    $cardMax = $cardModPrices->isNotEmpty() ? $cardModPrices->max() : $cardMin;
+                                @endphp
                                 <p class="mt-2 text-sm font-extrabold tabular-nums text-[var(--cafe-espresso,#2c1810)]">
-                                    {{ number_format(\App\Support\VatPricing::incFromEx((float) $product->price_ex_vat, (float) $product->vat_rate), 2) }} <span class="text-xs font-semibold text-[var(--app-muted)]">SAR</span>
+                                    @if($cardMax > $cardMin)
+                                        {{ number_format($cardMin, 2) }} – {{ number_format($cardMax, 2) }}
+                                    @else
+                                        {{ number_format($cardMin, 2) }}
+                                    @endif
+                                    <span class="text-xs font-semibold text-[var(--app-muted)]">SAR</span>
                                 </p>
                             </div>
                         </div>
@@ -280,9 +295,6 @@
                 <x-form.input :label="__('catalog.name_ar')" name="categoryNameAr" wire:model="categoryNameAr" dir="rtl" />
                 @if($catalogI18nReady ?? false)
                     <x-form.input :label="__('catalog.name_bn')" name="categoryNameBn" wire:model="categoryNameBn" />
-                    <x-form.textarea :label="__('catalog.description_en')" name="categoryDescriptionEn" wire:model="categoryDescriptionEn" wrapperClass="sm:col-span-2" />
-                    <x-form.textarea :label="__('catalog.description_ar')" name="categoryDescriptionAr" wire:model="categoryDescriptionAr" dir="rtl" wrapperClass="sm:col-span-2" />
-                    <x-form.textarea :label="__('catalog.description_bn')" name="categoryDescriptionBn" wire:model="categoryDescriptionBn" wrapperClass="sm:col-span-2" />
                 @endif
                 <x-form.input :label="__('catalog.icon_key')" name="categoryIconKey" wire:model="categoryIconKey" />
                 <x-form.toggle wire:model="categoryActive" name="categoryActive" :label="__('catalog.active')" />
@@ -311,11 +323,6 @@
                         <option value="{{ $cat->id }}">{{ $cat->name_en }}</option>
                     @endforeach
                 </x-form.select>
-                @if($catalogI18nReady ?? false)
-                    <x-form.textarea :label="__('catalog.description_en')" name="productDescriptionEn" wire:model="productDescriptionEn" rows="2" wrapperClass="sm:col-span-2" />
-                    <x-form.textarea :label="__('catalog.description_ar')" name="productDescriptionAr" wire:model="productDescriptionAr" dir="rtl" rows="2" wrapperClass="sm:col-span-2" />
-                    <x-form.textarea :label="__('catalog.description_bn')" name="productDescriptionBn" wire:model="productDescriptionBn" rows="2" wrapperClass="sm:col-span-2" />
-                @endif
 
                 @php
                     $initialProductPreview = $productImageUrl ? asset($productImageUrl) : '';
@@ -442,6 +449,9 @@
                     </details>
                 </div>
 
+                @php
+                    $hasSelectedModifiers = count($productModifierIds) > 0;
+                @endphp
                 <div class="sm:col-span-2 rounded-2xl border p-3 space-y-3" style="border-color: var(--app-border)">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <x-form.toggle
@@ -449,7 +459,7 @@
                             name="productPriceIncVat"
                             :label="__('catalog.inc_vat')"
                         />
-                        @if(is_numeric($productPriceInput) && (float) $productPriceInput >= 0)
+                        @if(! $hasSelectedModifiers && is_numeric($productPriceInput) && (float) $productPriceInput >= 0)
                             @php
                                 $previewRate = (float) $productVatRate;
                                 $previewVal = (float) $productPriceInput;
@@ -461,16 +471,18 @@
                             </span>
                         @endif
                     </div>
-                    <div class="grid gap-3 sm:grid-cols-3">
-                        <x-form.input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            :label="__('catalog.price').' ('.($productPriceIncVat ? __('catalog.inc_short') : __('catalog.ex_short')).')'"
-                            name="productPriceInput"
-                            wire:model.live.debounce.250ms="productPriceInput"
-                            required
-                        />
+                    <div @class(['grid gap-3', 'sm:grid-cols-3' => ! $hasSelectedModifiers, 'sm:grid-cols-2' => $hasSelectedModifiers])>
+                        @if(! $hasSelectedModifiers)
+                            <x-form.input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                :label="__('catalog.price').' ('.($productPriceIncVat ? __('catalog.inc_short') : __('catalog.ex_short')).')'"
+                                name="productPriceInput"
+                                wire:model.live.debounce.250ms="productPriceInput"
+                                required
+                            />
+                        @endif
                         <x-form.input
                             type="number"
                             step="0.01"
@@ -500,30 +512,44 @@
                         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             @foreach($modifiers as $mod)
                                 @php
-                                    $modPriceInc = \App\Support\VatPricing::incFromEx((float) $mod->price_ex_vat, (float) $mod->vat_rate);
+                                    $isModSelected = in_array($mod->id, array_map('intval', $productModifierIds), true);
                                 @endphp
-                                <label
+                                <div
                                     wire:key="product-mod-switch-{{ $mod->id }}"
-                                    class="flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border bg-[var(--app-surface,#fff)] px-3 py-2.5 text-xs font-semibold shadow-xs transition select-none hover:border-[var(--app-accent)]/60 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50 dark:has-[:checked]:bg-emerald-950/40"
-                                    style="border-color: var(--app-border)"
+                                    @class([
+                                        'rounded-xl border bg-[var(--app-surface,#fff)] p-3 shadow-xs transition',
+                                        'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40' => $isModSelected,
+                                    ])
+                                    style="{{ $isModSelected ? '' : 'border-color: var(--app-border)' }}"
                                 >
-                                    <span class="min-w-0 flex-1">
-                                        <span class="block truncate text-[var(--app-text)]">{{ $mod->name_en }}</span>
-                                        @if($modPriceInc > 0)
-                                            <span class="block text-[11px] font-medium tabular-nums text-[var(--app-muted)]">+{{ number_format($modPriceInc, 2) }} SAR</span>
-                                        @endif
-                                    </span>
-                                    <span class="relative inline-flex shrink-0 items-center" dir="ltr">
-                                        <input
-                                            type="checkbox"
-                                            value="{{ $mod->id }}"
-                                            wire:model.live="productModifierIds"
-                                            class="peer sr-only"
-                                        >
-                                        <span class="h-5 w-9 rounded-full bg-slate-300 transition-colors duration-200 ease-in-out peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--app-accent)] peer-focus-visible:ring-offset-1 dark:bg-slate-600"></span>
-                                        <span class="pointer-events-none absolute start-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ease-in-out peer-checked:translate-x-4"></span>
-                                    </span>
-                                </label>
+                                    <label class="flex cursor-pointer items-center justify-between gap-2.5 text-xs font-semibold select-none">
+                                        <span class="min-w-0 flex-1 truncate text-[var(--app-text)]">{{ $mod->name_en }}</span>
+                                        <span class="relative inline-flex shrink-0 items-center" dir="ltr">
+                                            <input
+                                                type="checkbox"
+                                                value="{{ $mod->id }}"
+                                                wire:model.live="productModifierIds"
+                                                class="peer sr-only"
+                                            >
+                                            <span class="h-5 w-9 rounded-full bg-slate-300 transition-colors duration-200 ease-in-out peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--app-accent)] peer-focus-visible:ring-offset-1 dark:bg-slate-600"></span>
+                                            <span class="pointer-events-none absolute start-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ease-in-out peer-checked:translate-x-4"></span>
+                                        </span>
+                                    </label>
+                                    @if($isModSelected)
+                                        <div class="mt-2.5 border-t pt-2.5" style="border-color: var(--app-border)">
+                                            <x-form.input
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                :label="__('catalog.price').' ('.($productPriceIncVat ? __('catalog.inc_short') : __('catalog.ex_short')).')'"
+                                                name="productModifierPrices.{{ $mod->id }}"
+                                                wire:model="productModifierPrices.{{ $mod->id }}"
+                                                placeholder="0.00"
+                                                required
+                                            />
+                                        </div>
+                                    @endif
+                                </div>
                             @endforeach
                         </div>
                     </fieldset>

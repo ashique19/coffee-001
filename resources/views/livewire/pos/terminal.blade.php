@@ -29,6 +29,27 @@
         </div>
     </header>
 
+    {{-- High-Priority Undelivered Orders Quick Access Bar --}}
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 shadow-sm {{ $undeliveredOrders->isNotEmpty() ? 'border-amber-400/70 bg-amber-50 dark:border-amber-700/60 dark:bg-amber-950/30' : 'border-[var(--app-border)] bg-[var(--app-surface)]' }}">
+        <div class="flex items-center gap-2.5">
+            <span class="inline-flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-xs font-extrabold tabular-nums {{ $undeliveredOrders->isNotEmpty() ? 'bg-amber-500 text-white' : 'bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300' }}" data-testid="pos-undelivered-count">
+                {{ $undeliveredOrders->count() }}
+            </span>
+            <span class="text-sm font-bold text-[var(--app-text)]">
+                Undelivered Paid Orders
+            </span>
+        </div>
+        <button
+            type="button"
+            wire:click="$set('showUndeliveredDrawer', true)"
+            class="tap-action-muted inline-flex min-h-9 items-center gap-1.5 px-3 text-xs font-bold"
+            data-testid="pos-open-undelivered-btn"
+        >
+            <span>Open Queue</span>
+            <span aria-hidden="true">→</span>
+        </button>
+    </div>
+
     <div class="flex flex-col gap-4 lg:grid lg:grid-cols-[1fr_22rem] lg:gap-5">
         <section class="app-card border-0 bg-transparent p-0 shadow-none lg:order-1">
             @if ($tradesCatalog)
@@ -66,6 +87,18 @@
                         $out = $stock === 'out';
                         $low = $stock === 'low';
                     @endphp
+                    @php
+                        $cardModPrices = $product->modifiers
+                            ->map(fn ($m) => \App\Support\VatPricing::incFromEx(
+                                $m->pivot?->price_ex_vat !== null ? (float) $m->pivot->price_ex_vat : (float) $product->price_ex_vat,
+                                (float) $product->vat_rate
+                            ));
+                        $badgePrice = $cardModPrices->isNotEmpty()
+                            ? ($cardModPrices->min() < $cardModPrices->max()
+                                ? number_format($cardModPrices->min(), 0).'-'.number_format($cardModPrices->max(), 0)
+                                : number_format($cardModPrices->min(), 2))
+                            : number_format(\App\Support\VatPricing::incFromEx((float) $product->price_ex_vat, (float) $product->vat_rate), 2);
+                    @endphp
                     <article class="pos-product-card--rich" wire:key="product-{{ $product->id }}">
                         <div class="pos-product-media relative">
                             @if($img)
@@ -73,7 +106,7 @@
                             @else
                                 <span class="flex h-full items-center justify-center text-3xl font-bold opacity-40">{{ mb_substr($product->displayName(), 0, 1) }}</span>
                             @endif
-                            <span class="pos-price-badge">{{ number_format((float) $product->price_ex_vat * 1.15, 2) }}</span>
+                            <span class="pos-price-badge">{{ $badgePrice }}</span>
                             @if($low)
                                 <span class="absolute start-2 top-2 rounded-full bg-amber-500 px-2 py-0.5 text-[0.6rem] font-bold uppercase text-white">{{ __('inventory.pos_low_stock') }}</span>
                             @endif
@@ -81,36 +114,19 @@
                         <div class="flex flex-1 flex-col gap-2 p-3">
                             <strong class="text-sm leading-snug">{{ $product->displayName() }}</strong>
                             @if($product->modifiers->isNotEmpty())
-                                <div class="flex flex-wrap gap-1.5" role="group" aria-label="{{ __('catalog.modifiers') }}">
-                                    @foreach($product->modifiers as $mod)
-                                        @php
-                                            $modSelected = in_array($mod->id, $selectedModifiers[$product->id] ?? [], true);
-                                        @endphp
-                                        <button
-                                            type="button"
-                                            wire:click="toggleModifier({{ $product->id }}, {{ $mod->id }})"
-                                            wire:loading.attr="disabled"
-                                            wire:target="toggleModifier({{ $product->id }}, {{ $mod->id }})"
-                                            aria-pressed="{{ $modSelected ? 'true' : 'false' }}"
-                                            @class([
-                                                'inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition cursor-pointer select-none',
-                                                'border-emerald-600 bg-emerald-600 text-white shadow-xs' => $modSelected,
-                                                'border-[var(--app-border)] bg-[var(--app-bg)] text-[var(--app-text)] hover:border-[var(--app-accent)]' => ! $modSelected,
-                                            ])
-                                        >
-                                            @if($modSelected)
-                                                <span aria-hidden="true">✓</span>
-                                            @endif
-                                            <span>{{ $mod->displayName() }}</span>
-                                        </button>
-                                    @endforeach
-                                </div>
+                                <p class="text-[11px] font-medium text-[var(--app-muted)]">
+                                    {{ $product->modifiers->pluck('name_en')->implode(' · ') }}
+                                </p>
                             @endif
-                            <div class="pos-stepper">
+                            <div class="pos-stepper mt-auto">
                                 @if($out)
                                     <span class="flex min-h-11 flex-1 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 px-3 text-center text-xs font-semibold text-rose-800">
                                         {{ __('inventory.out_of_stock') }}
                                     </span>
+                                @elseif($product->modifiers->isNotEmpty())
+                                    <button type="button" data-testid="pos-product-add" class="pos-product-add tap-action-primary flex-1 text-sm" wire:click="openModifierModal({{ $product->id }})" wire:loading.attr="disabled" wire:loading.class="opacity-60" wire:target="openModifierModal({{ $product->id }})">
+                                        {{ __('pos.add') }}
+                                    </button>
                                 @else
                                     <button type="button" data-testid="pos-product-add" class="pos-product-add tap-action-primary flex-1 text-sm" wire:click="addProduct({{ $product->id }})" wire:loading.attr="disabled" wire:loading.class="opacity-60" wire:target="addProduct({{ $product->id }})">
                                         {{ __('pos.add') }}
@@ -233,5 +249,116 @@
                 </div>
             </div>
         @endteleport
+    @endif
+
+    {{-- Modifier & Quantity Selection Modal --}}
+    @if($modifierModalProduct)
+        <div class="app-sheet-backdrop fixed inset-0 z-40 bg-black/45" wire:click="closeModifierModal"></div>
+        <div class="app-sheet fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto p-4 sm:inset-auto sm:start-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl" role="dialog" data-testid="pos-modifier-modal">
+            <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--app-border)">
+                <h2 class="text-base font-bold text-[var(--app-text)]">{{ $modifierModalProduct->displayName() }}</h2>
+                <button type="button" class="tap-action-muted h-8 w-8 rounded-full p-0 flex items-center justify-center text-sm font-bold" wire:click="closeModifierModal" aria-label="{{ __('catalog.cancel') }}">✕</button>
+            </div>
+            <div class="mt-4 space-y-4">
+                <div class="space-y-2">
+                    <p class="text-xs font-bold uppercase tracking-wider text-[var(--app-muted)]">{{ __('catalog.modifiers') }}</p>
+                    <div class="grid gap-2">
+                        @foreach($modifierModalProduct->modifiers as $mod)
+                            @php
+                                $modUnitEx = $mod->pivot?->price_ex_vat !== null
+                                    ? (float) $mod->pivot->price_ex_vat
+                                    : (float) $modifierModalProduct->price_ex_vat + (float) $mod->price_ex_vat;
+                                $modUnitInc = \App\Support\VatPricing::incFromEx($modUnitEx, (float) $modifierModalProduct->vat_rate);
+                                $isPicked = (int) $modifierModalSelectedId === (int) $mod->id;
+                            @endphp
+                            <button
+                                type="button"
+                                wire:click="$set('modifierModalSelectedId', {{ $mod->id }})"
+                                @class([
+                                    'flex items-center justify-between rounded-xl border px-3.5 py-3 text-sm font-semibold transition cursor-pointer',
+                                    'border-emerald-600 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100' => $isPicked,
+                                    'border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)]' => ! $isPicked,
+                                ])
+                                data-testid="pos-mod-option-{{ $mod->id }}"
+                            >
+                                <span>{{ $mod->displayName() }}</span>
+                                <span class="tabular-nums font-bold">{{ number_format($modUnitInc, 2) }} SAR</span>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between rounded-xl border px-3.5 py-2.5" style="border-color: var(--app-border)">
+                    <span class="text-xs font-bold uppercase tracking-wider text-[var(--app-muted)]">Quantity</span>
+                    <div class="flex items-center gap-3" dir="ltr">
+                        <button type="button" class="tap-action-muted h-9 w-9 rounded-lg p-0 text-base font-bold" wire:click="$set('modifierModalQty', {{ max(1, $modifierModalQty - 1) }})">−</button>
+                        <span class="min-w-8 text-center text-base font-extrabold tabular-nums" data-testid="pos-mod-qty">{{ $modifierModalQty }}</span>
+                        <button type="button" class="tap-action-muted h-9 w-9 rounded-lg p-0 text-base font-bold" wire:click="$set('modifierModalQty', {{ min(99, $modifierModalQty + 1) }})">+</button>
+                    </div>
+                </div>
+
+                <x-ui.livewire-action
+                    type="button"
+                    wire:click="confirmAddWithModifier"
+                    target="confirmAddWithModifier"
+                    loading="saving"
+                    variant="primary"
+                    class="tap-action-primary min-h-12 w-full text-sm font-bold"
+                    data-testid="pos-mod-confirm-add"
+                >
+                    {{ __('pos.add') }} ({{ $modifierModalQty }})
+                </x-ui.livewire-action>
+            </div>
+        </div>
+    @endif
+
+    {{-- High-Priority Undelivered Paid Orders Queue Modal --}}
+    @if($showUndeliveredDrawer)
+        <div class="app-sheet-backdrop fixed inset-0 z-40 bg-black/45" wire:click="$set('showUndeliveredDrawer', false)"></div>
+        <div class="app-sheet fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto p-4 sm:inset-auto sm:start-1/2 sm:top-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl" role="dialog" data-testid="pos-undelivered-modal">
+            <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--app-border)">
+                <div>
+                    <h2 class="text-base font-bold text-[var(--app-text)]">Undelivered Paid Orders ({{ $undeliveredOrders->count() }})</h2>
+                    <p class="text-xs text-[var(--app-muted)]">Mark orders delivered once handed to the customer.</p>
+                </div>
+                <button type="button" class="tap-action-muted h-8 w-8 rounded-full p-0 flex items-center justify-center text-sm font-bold" wire:click="$set('showUndeliveredDrawer', false)" aria-label="{{ __('catalog.cancel') }}">✕</button>
+            </div>
+            <div class="mt-4 space-y-3">
+                @forelse($undeliveredOrders as $uOrder)
+                    <div class="rounded-xl border bg-[var(--app-surface)] p-3.5 shadow-xs space-y-2.5" style="border-color: var(--app-border)" wire:key="undelivered-{{ $uOrder->id }}">
+                        <div class="flex items-center justify-between gap-2">
+                            <div>
+                                <p class="text-sm font-extrabold tabular-nums text-[var(--app-text)]">#{{ $uOrder->order_number }}</p>
+                                <p class="text-[11px] text-[var(--app-muted)]">
+                                    Paid {{ $uOrder->paid_at?->diffForHumans() ?? '' }} · {{ number_format((float) $uOrder->total_inc_vat, 2) }} SAR
+                                </p>
+                            </div>
+                            <button
+                                type="button"
+                                wire:click="markOrderDelivered({{ $uOrder->id }})"
+                                wire:loading.attr="disabled"
+                                wire:target="markOrderDelivered({{ $uOrder->id }})"
+                                class="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer"
+                                data-testid="mark-delivered-btn-{{ $uOrder->id }}"
+                            >
+                                <span>✓ Mark Delivered</span>
+                            </button>
+                        </div>
+                        <ul class="space-y-1 border-t pt-2 text-xs text-[var(--app-text)]" style="border-color: var(--app-border)">
+                            @foreach((array) $uOrder->line_items as $line)
+                                <li class="flex items-center justify-between gap-2">
+                                    <span>{{ $line['name'] ?? '' }}</span>
+                                    <span class="font-bold tabular-nums">× {{ rtrim(rtrim(number_format((float) ($line['quantity'] ?? 1), 2, '.', ''), '0'), '.') }}</span>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @empty
+                    <div class="rounded-xl border border-dashed p-6 text-center text-sm text-[var(--app-muted)]" style="border-color: var(--app-border)">
+                        All paid orders have been delivered!
+                    </div>
+                @endforelse
+            </div>
+        </div>
     @endif
 </div>

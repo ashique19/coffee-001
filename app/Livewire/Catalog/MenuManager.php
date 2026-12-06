@@ -104,6 +104,9 @@ class MenuManager extends Component
     /** @var list<int> */
     public array $productModifierIds = [];
 
+    /** @var array<int|string, string> */
+    public array $productModifierPrices = [];
+
     public bool $showModifierForm = false;
 
     public ?int $editingModifierId = null;
@@ -236,7 +239,19 @@ class MenuManager extends Component
             $this->productShowOnMenu = ProductStorefrontVisibility::columnsExist()
                 ? (bool) $product->show_on_menu
                 : true;
-            $this->productModifierIds = $product->modifiers->pluck('id')->all();
+            $this->productModifierIds = $product->modifiers->pluck('id')->map(fn ($v) => (int) $v)->all();
+            $this->productModifierPrices = [];
+            foreach ($product->modifiers as $mod) {
+                $pivotEx = $mod->pivot?->price_ex_vat !== null
+                    ? (float) $mod->pivot->price_ex_vat
+                    : (float) $product->price_ex_vat;
+                $this->productModifierPrices[$mod->id] = number_format(
+                    VatPricing::incFromEx($pivotEx, $this->productVatRate),
+                    2,
+                    '.',
+                    ''
+                );
+            }
             $this->productPriceInput = number_format(
                 VatPricing::incFromEx((float) $product->price_ex_vat, $this->productVatRate),
                 2,
@@ -249,22 +264,34 @@ class MenuManager extends Component
 
     public function updatedProductPriceIncVat(bool $value): void
     {
-        if ($this->productPriceInput === '' || ! is_numeric($this->productPriceInput)) {
-            return;
+        if ($this->productPriceInput !== '' && is_numeric($this->productPriceInput)) {
+            $current = (float) $this->productPriceInput;
+            $converted = $value
+                ? VatPricing::incFromEx($current, (float) $this->productVatRate)
+                : VatPricing::exFromInc($current, (float) $this->productVatRate);
+
+            $this->productPriceInput = number_format($converted, 2, '.', '');
         }
 
-        $current = (float) $this->productPriceInput;
-        $converted = $value
-            ? VatPricing::incFromEx($current, (float) $this->productVatRate)
-            : VatPricing::exFromInc($current, (float) $this->productVatRate);
-
-        $this->productPriceInput = number_format($converted, 2, '.', '');
+        foreach ($this->productModifierPrices as $modId => $rawPrice) {
+            if ($rawPrice === '' || ! is_numeric($rawPrice)) {
+                continue;
+            }
+            $current = (float) $rawPrice;
+            $converted = $value
+                ? VatPricing::incFromEx($current, (float) $this->productVatRate)
+                : VatPricing::exFromInc($current, (float) $this->productVatRate);
+            $this->productModifierPrices[$modId] = number_format($converted, 2, '.', '');
+        }
     }
 
     public function saveProduct(): void
     {
         $this->authorizeCatalogWrite();
-        $validated = $this->validate([
+        $selectedModIds = array_values(array_unique(array_map('intval', $this->productModifierIds)));
+        $hasModifiers = count($selectedModIds) > 0;
+
+        $rules = [
             'productSku' => ['nullable', 'string', 'max:64', Rule::unique('products', 'sku')->ignore($this->editingProductId)],
             'productNameEn' => ['required', 'string', 'max:160'],
             'productNameAr' => ['required', 'string', 'max:160'],
@@ -275,7 +302,7 @@ class MenuManager extends Component
             'productCategoryId' => ['nullable', 'integer'],
             'productImageUrl' => ['nullable', 'string', 'max:255'],
             'productImageUpload' => ['nullable', 'image', 'max:5120'],
-            'productPriceInput' => ['required', 'numeric', 'min:0'],
+            'productPriceInput' => $hasModifiers ? ['nullable', 'numeric', 'min:0'] : ['required', 'numeric', 'min:0'],
             'productPriceIncVat' => ['boolean'],
             'productVatRate' => ['required', 'numeric', 'min:0', 'max:100'],
             'productCalories' => ['nullable', 'integer', 'min:0', 'max:99999'],
@@ -284,7 +311,13 @@ class MenuManager extends Component
             'productShowOnMenu' => ['boolean'],
             'productModifierIds' => ['array'],
             'productItemType' => ['required', Rule::in(array_map(fn (ProductItemType $t) => $t->value, ProductItemType::cases()))],
-        ]);
+        ];
+
+        foreach ($selectedModIds as $modId) {
+            $rules["productModifierPrices.{$modId}"] = ['required', 'numeric', 'min:0'];
+        }
+
+        $validated = $this->validate($rules);
 
         if ($this->productImageUpload !== null) {
             $dir = public_path('images/products');
@@ -301,9 +334,23 @@ class MenuManager extends Component
             $validated['productImageUrl'] = 'images/products/' . $filename;
         }
 
-        $priceEx = $this->productPriceIncVat
-            ? VatPricing::exFromInc((float) $validated['productPriceInput'], (float) $validated['productVatRate'])
-            : (float) $validated['productPriceInput'];
+        $vatRate = (float) $validated['productVatRate'];
+        $syncData = [];
+
+        if ($hasModifiers) {
+            $exPrices = [];
+            foreach ($selectedModIds as $modId) {
+                $raw = (float) ($this->productModifierPrices[$modId] ?? 0);
+                $modEx = $this->productPriceIncVat ? VatPricing::exFromInc($raw, $vatRate) : $raw;
+                $syncData[$modId] = ['price_ex_vat' => $modEx];
+                $exPrices[] = $modEx;
+            }
+            $priceEx = min($exPrices);
+        } else {
+            $priceEx = $this->productPriceIncVat
+                ? VatPricing::exFromInc((float) $validated['productPriceInput'], $vatRate)
+                : (float) $validated['productPriceInput'];
+        }
 
         $payload = [
             'sku' => $validated['productSku'] ?: null,
@@ -312,7 +359,7 @@ class MenuManager extends Component
             'product_category_id' => $validated['productCategoryId'] ?: null,
             'image_url' => $validated['productImageUrl'] ?: null,
             'price_ex_vat' => $priceEx,
-            'vat_rate' => (float) $validated['productVatRate'],
+            'vat_rate' => $vatRate,
             'calories' => $validated['productCalories'] !== null && $validated['productCalories'] !== '' ? (int) $validated['productCalories'] : null,
             'is_active' => $validated['productActive'],
             'item_type' => $validated['productItemType'],
@@ -333,11 +380,11 @@ class MenuManager extends Component
         if ($this->editingProductId) {
             $product = $this->productQuery()->findOrFail($this->editingProductId);
             $product->update($payload);
-            $product->modifiers()->sync($validated['productModifierIds']);
+            $product->modifiers()->sync($syncData);
             $this->toastSuccess(__('catalog.saved_product'));
         } else {
             $product = $this->productQuery()->create(array_merge(ProductStorefrontVisibility::defaultsForNewProduct(), $payload));
-            $product->modifiers()->sync($validated['productModifierIds']);
+            $product->modifiers()->sync($syncData);
             $this->toastSuccess(__('catalog.created_product'));
         }
 
@@ -531,7 +578,7 @@ class MenuManager extends Component
     public function render(): View
     {
         $categories = $this->categoryQuery()->orderBy('sort_order')->orderBy('name_en')->get();
-        $products = $this->productQuery()->with('category')->orderBy('sort_order')->orderBy('name_en')->get();
+        $products = $this->productQuery()->with(['category', 'modifiers'])->orderBy('sort_order')->orderBy('name_en')->get();
         $modifiers = $this->modifierQuery()->orderBy('name_en')->get();
 
         return view('livewire.catalog.menu-manager', [
@@ -612,6 +659,7 @@ class MenuManager extends Component
         $this->productShowOnMenu = true;
         $this->productItemType = ProductItemType::Item->value;
         $this->productModifierIds = [];
+        $this->productModifierPrices = [];
     }
 
     private function resetModifierForm(): void

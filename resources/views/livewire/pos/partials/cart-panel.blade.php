@@ -200,9 +200,6 @@
             <span>{{ __('pos.pay_and_print') }}</span>
             <span class="md:hidden" aria-hidden="true">·</span> <bdi class="tabular-nums md:hidden" dir="ltr" data-pos-pay-total>{{ number_format($order->total_inc_vat, 2) }} SAR</bdi>
         </x-ui.livewire-action>
-        <x-ui.livewire-action wire:click="unpaidAndPrint" target="unpaidAndPrint" loading="processing_payment" variant="secondary" class="min-h-12 w-full text-base font-semibold border border-[var(--app-border)]" :disabled="$order->line_items === []" data-testid="pos-unpaid-and-print">
-            <span>{{ __('pos.unpaid_and_print') }}</span>
-        </x-ui.livewire-action>
         <x-ui.livewire-action wire:click="newOrder" target="newOrder" loading="new_order" variant="muted" class="w-full max-md:hidden">
             {{ __('pos.new_order') }}
         </x-ui.livewire-action>

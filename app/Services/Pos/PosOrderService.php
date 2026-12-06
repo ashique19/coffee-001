@@ -63,25 +63,42 @@ class PosOrderService
             }
         }
 
-        $modifiers = ProductModifier::query()
-            ->whereIn('id', $modifierIds)
-            ->where('is_active', true)
+        $attachedModifiers = $product->modifiers()
+            ->whereIn('product_modifiers.id', $modifierIds)
+            ->where('product_modifiers.is_active', true)
             ->get();
 
-        $modifierEx = $modifiers->sum(fn (ProductModifier $m) => (float) $m->price_ex_vat);
-        $unitPrice = (float) $product->price_ex_vat + $modifierEx;
+        $modifiers = $attachedModifiers->isNotEmpty()
+            ? $attachedModifiers
+            : ProductModifier::query()
+                ->whereIn('id', $modifierIds)
+                ->where('is_active', true)
+                ->get();
+
+        $pricedModifiers = $modifiers->filter(fn (ProductModifier $m) => $m->pivot?->price_ex_vat !== null);
+        if ($pricedModifiers->isNotEmpty()) {
+            $unitPrice = (float) $pricedModifiers->sum(fn (ProductModifier $m) => (float) $m->pivot->price_ex_vat);
+        } else {
+            $modifierEx = $modifiers->sum(fn (ProductModifier $m) => (float) $m->price_ex_vat);
+            $unitPrice = (float) $product->price_ex_vat + $modifierEx;
+        }
+
+        $modNames = $modifiers->pluck('name_en')->all();
+        $displayNameEn = count($modNames) > 0
+            ? $product->name_en.' ('.implode(', ', $modNames).')'
+            : $product->name_en;
 
         $lines[] = [
             'product_id' => $product->id,
             'item_type' => $product->itemType()->value,
-            'name' => $product->name_en,
+            'name' => $displayNameEn,
             'name_ar' => $product->name_ar,
             'quantity' => $quantity,
             'unit_price_ex_vat' => $unitPrice,
             'vat_rate' => (float) $product->vat_rate,
             'discount_ex_vat' => 0,
             'modifier_ids' => $modifiers->pluck('id')->all(),
-            'modifier_names' => $modifiers->pluck('name_en')->all(),
+            'modifier_names' => $modNames,
         ];
 
         $this->assertProductStock($order, $product, (float) $quantity);

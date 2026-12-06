@@ -61,7 +61,8 @@ class Product extends Model
 
     public function modifiers(): BelongsToMany
     {
-        return $this->belongsToMany(ProductModifier::class, 'product_product_modifier');
+        return $this->belongsToMany(ProductModifier::class, 'product_product_modifier')
+            ->withPivot('price_ex_vat');
     }
 
     public function productIngredients(): \Illuminate\Database\Eloquent\Relations\HasMany

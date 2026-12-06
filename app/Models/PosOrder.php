@@ -27,6 +27,7 @@ class PosOrder extends Model
         'invoice_id',
         'refund_credit_note_id',
         'paid_at',
+        'delivered_at',
         'cancelled_at',
     ];
 
@@ -43,6 +44,7 @@ class PosOrder extends Model
             'line_items' => 'array',
             'metadata' => 'array',
             'paid_at' => 'datetime',
+            'delivered_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
     }

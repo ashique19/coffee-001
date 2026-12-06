@@ -28,7 +28,7 @@ class PublicMenuDesignController extends Controller
                 if ($hasVisibility) {
                     $query->where('show_on_menu', true);
                 }
-                $query->orderBy('sort_order')->orderBy('name_en');
+                $query->with('modifiers')->orderBy('sort_order')->orderBy('name_en');
             }])
             ->get()
             ->filter(fn (ProductCategory $cat) => $cat->products->isNotEmpty())
@@ -36,7 +36,8 @@ class PublicMenuDesignController extends Controller
 
         $uncategorizedQuery = Product::query()
             ->whereNull('product_category_id')
-            ->where('is_active', true);
+            ->where('is_active', true)
+            ->with('modifiers');
 
         if ($hasVisibility) {
             $uncategorizedQuery->where('show_on_menu', true);
@@ -91,10 +92,24 @@ class PublicMenuDesignController extends Controller
      */
     private function formatItem(Product $product): array
     {
-        $priceInc = VatPricing::incFromEx((float) $product->price_ex_vat, (float) $product->vat_rate);
-        $formatted = fmod($priceInc, 1.0) === 0.0
-            ? number_format($priceInc, 0, '.', '')
-            : number_format($priceInc, 2, '.', '');
+        $vatRate = (float) $product->vat_rate;
+        $modPrices = $product->modifiers
+            ->filter(fn ($m) => $m->pivot?->price_ex_vat !== null)
+            ->map(fn ($m) => VatPricing::incFromEx((float) $m->pivot->price_ex_vat, $vatRate))
+            ->unique()
+            ->sort()
+            ->values();
+
+        $prices = $modPrices->isNotEmpty()
+            ? $modPrices->all()
+            : [VatPricing::incFromEx((float) $product->price_ex_vat, $vatRate)];
+
+        $formattedList = array_map(
+            fn (float $p) => fmod($p, 1.0) === 0.0 ? number_format($p, 0, '.', '') : number_format($p, 2, '.', ''),
+            $prices
+        );
+
+        $formatted = implode('/', $formattedList);
 
         $arabicDigits = strtr($formatted, [
             '0' => '٠',

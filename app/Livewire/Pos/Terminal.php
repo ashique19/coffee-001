@@ -43,6 +43,14 @@ class Terminal extends Component
     /** @var array<int, list<int>> */
     public array $selectedModifiers = [];
 
+    public ?int $modifierModalProductId = null;
+
+    public ?int $modifierModalSelectedId = null;
+
+    public int $modifierModalQty = 1;
+
+    public bool $showUndeliveredDrawer = false;
+
     public string $paymentMethod = 'cash';
 
     /** Keeps the mobile cart sheet open across Livewire DOM patches. */
@@ -112,6 +120,58 @@ class Terminal extends Component
             report($e);
             $this->toastError(__('pos.qty_update_failed'));
         }
+    }
+
+    public function openModifierModal(int $productId): void
+    {
+        $product = Product::query()->with('modifiers')->findOrFail($productId);
+        $this->modifierModalProductId = $product->id;
+        $this->modifierModalQty = 1;
+        $firstMod = $product->modifiers->first();
+        $this->modifierModalSelectedId = $firstMod?->id;
+    }
+
+    public function closeModifierModal(): void
+    {
+        $this->modifierModalProductId = null;
+        $this->modifierModalSelectedId = null;
+        $this->modifierModalQty = 1;
+    }
+
+    public function confirmAddWithModifier(PosOrderService $orders): void
+    {
+        if ($this->modifierModalProductId === null) {
+            return;
+        }
+
+        try {
+            $order = $this->currentOrder();
+            $product = Product::query()->with('modifiers')->findOrFail($this->modifierModalProductId);
+            $qty = max(1, min(99, (int) $this->modifierModalQty));
+            $modIds = $this->modifierModalSelectedId !== null ? [$this->modifierModalSelectedId] : [];
+
+            $orders->addProduct($order, $product, $qty, $modIds);
+            $this->closeModifierModal();
+        } catch (\Throwable $e) {
+            report($e);
+            $this->toastError($e->getMessage());
+        }
+    }
+
+    public function markOrderDelivered(int $orderId): void
+    {
+        $order = PosOrder::query()
+            ->where('branch_id', $this->branchId)
+            ->where('status', PosOrderStatus::Paid)
+            ->whereNull('delivered_at')
+            ->find($orderId);
+
+        if ($order === null) {
+            return;
+        }
+
+        $order->forceFill(['delivered_at' => now()])->save();
+        $this->toastSuccess("Order #{$order->order_number} marked as delivered.");
     }
 
     public function removeLine(int $index, PosOrderService $orders): void
@@ -351,6 +411,18 @@ class Terminal extends Component
             $stockStates[$product->id] = $stock->availabilityForProduct($product, $branch, 1.0);
         }
 
+        $undeliveredOrders = PosOrder::query()
+            ->where('branch_id', $this->branchId)
+            ->where('status', PosOrderStatus::Paid)
+            ->whereNull('delivered_at')
+            ->orderBy('paid_at')
+            ->limit(50)
+            ->get();
+
+        $modifierModalProduct = $this->modifierModalProductId !== null
+            ? Product::query()->with('modifiers')->find($this->modifierModalProductId)
+            : null;
+
         return view('livewire.pos.terminal', [
             'branch' => $branch,
             'tenant' => $tenant,
@@ -362,6 +434,8 @@ class Terminal extends Component
             'shift' => $insights->todaySnapshot($branch),
             'activeShift' => $activeShift,
             'receipt' => $this->receiptPreview(),
+            'undeliveredOrders' => $undeliveredOrders,
+            'modifierModalProduct' => $modifierModalProduct,
         ]);
     }
 
