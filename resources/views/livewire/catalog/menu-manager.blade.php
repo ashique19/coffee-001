@@ -491,37 +491,53 @@
                         />
                     </div>
                 </div>
-                <fieldset class="sm:col-span-2">
-                    <legend class="text-xs font-semibold uppercase tracking-wider text-[var(--app-muted)]">{{ __('catalog.modifiers') }}</legend>
-                    <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        @foreach($modifiers as $mod)
-                            <label
-                                wire:key="product-mod-switch-{{ $mod->id }}"
-                                class="flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-xs font-medium transition select-none hover:bg-[var(--app-surface-hover,#f8fafc)] has-[:checked]:border-emerald-500/60 has-[:checked]:bg-emerald-50/70 dark:has-[:checked]:bg-emerald-950/30"
-                                style="border-color: var(--app-border)"
-                            >
-                                <span class="min-w-0 truncate text-[var(--app-text)]">
-                                    {{ $mod->name_en }}
-                                </span>
-                                <span class="relative inline-flex shrink-0 items-center" dir="ltr">
-                                    <input
-                                        type="checkbox"
-                                        value="{{ $mod->id }}"
-                                        wire:model="productModifierIds"
-                                        class="peer sr-only"
-                                    >
-                                    <span class="h-5 w-9 rounded-full bg-slate-300 transition-colors duration-200 ease-in-out peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--app-accent)] peer-focus-visible:ring-offset-1 dark:bg-slate-600"></span>
-                                    <span class="pointer-events-none absolute start-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ease-in-out peer-checked:translate-x-4"></span>
-                                </span>
-                            </label>
-                        @endforeach
-                    </div>
-                </fieldset>
-                <x-form.toggle wire:model="productActive" name="productActive" :label="__('catalog.active')" class="sm:col-span-2" />
-                @if($storefrontVisibilityReady ?? false)
-                    <x-form.toggle wire:model="productShowOnHomepage" name="productShowOnHomepage" :label="__('catalog.show_on_homepage')" class="sm:col-span-1" />
-                    <x-form.toggle wire:model="productShowOnMenu" name="productShowOnMenu" :label="__('catalog.show_on_menu')" class="sm:col-span-1" />
+                @if($modifiers->isNotEmpty())
+                    <fieldset class="sm:col-span-2 rounded-2xl border bg-[var(--app-surface,#fff)]/80 p-3.5 space-y-2.5" style="border-color: var(--app-border)">
+                        <div class="flex items-center justify-between">
+                            <legend class="text-xs font-bold uppercase tracking-wider text-[var(--app-muted)]">{{ __('catalog.modifiers') }}</legend>
+                            <span class="text-[11px] font-medium text-[var(--app-muted)] tabular-nums">{{ count($productModifierIds) }} / {{ $modifiers->count() }}</span>
+                        </div>
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            @foreach($modifiers as $mod)
+                                @php
+                                    $modPriceInc = \App\Support\VatPricing::incFromEx((float) $mod->price_ex_vat, (float) $mod->vat_rate);
+                                @endphp
+                                <label
+                                    wire:key="product-mod-switch-{{ $mod->id }}"
+                                    class="flex cursor-pointer items-center justify-between gap-2.5 rounded-xl border bg-[var(--app-surface,#fff)] px-3 py-2.5 text-xs font-semibold shadow-xs transition select-none hover:border-[var(--app-accent)]/60 has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-50 dark:has-[:checked]:bg-emerald-950/40"
+                                    style="border-color: var(--app-border)"
+                                >
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block truncate text-[var(--app-text)]">{{ $mod->name_en }}</span>
+                                        @if($modPriceInc > 0)
+                                            <span class="block text-[11px] font-medium tabular-nums text-[var(--app-muted)]">+{{ number_format($modPriceInc, 2) }} SAR</span>
+                                        @endif
+                                    </span>
+                                    <span class="relative inline-flex shrink-0 items-center" dir="ltr">
+                                        <input
+                                            type="checkbox"
+                                            value="{{ $mod->id }}"
+                                            wire:model.live="productModifierIds"
+                                            class="peer sr-only"
+                                        >
+                                        <span class="h-5 w-9 rounded-full bg-slate-300 transition-colors duration-200 ease-in-out peer-checked:bg-emerald-600 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--app-accent)] peer-focus-visible:ring-offset-1 dark:bg-slate-600"></span>
+                                        <span class="pointer-events-none absolute start-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ease-in-out peer-checked:translate-x-4"></span>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </div>
+                    </fieldset>
                 @endif
+
+                <div class="sm:col-span-2 rounded-2xl border bg-[var(--app-surface,#fff)]/80 p-3.5 space-y-3" style="border-color: var(--app-border)">
+                    <x-form.toggle wire:model="productActive" name="productActive" :label="__('catalog.active')" />
+                    @if($storefrontVisibilityReady ?? false)
+                        <div class="border-t pt-3 space-y-3" style="border-color: var(--app-border)">
+                            <x-form.toggle wire:model="productShowOnHomepage" name="productShowOnHomepage" :label="__('catalog.show_on_homepage')" />
+                            <x-form.toggle wire:model="productShowOnMenu" name="productShowOnMenu" :label="__('catalog.show_on_menu')" />
+                        </div>
+                    @endif
+                </div>
                 <x-ui.livewire-action type="submit" target="saveProduct" loading="saving" class="tap-action-primary w-full sm:col-span-2" variant="primary">{{ __('catalog.save') }}</x-ui.livewire-action>
             </form>
         </div>
