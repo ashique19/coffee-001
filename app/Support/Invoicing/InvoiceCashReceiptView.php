@@ -41,9 +41,8 @@ final class InvoiceCashReceiptView
             $unitEx = (float) ($line['unit_price_ex_vat'] ?? 0);
 
             if ($unitEx > 0) {
-                $grossLineEx = round($qty * $unitEx, 2);
-                $grossLineInc = round($grossLineEx * (1 + $vatRate / 100), 2);
-                $unitGrossInc = $qty > 0 ? round($grossLineInc / $qty, 2) : $grossLineInc;
+                $unitGrossInc = \App\Support\VatPricing::incFromEx($unitEx, $vatRate);
+                $grossLineInc = round($qty * $unitGrossInc, 2);
                 $lineDiscountInc = round(max(0, $grossLineInc - $lineInc), 2);
             } else {
                 $grossLineInc = $lineInc;
