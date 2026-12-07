@@ -79,7 +79,10 @@ test('public menu design displays slash-separated modifier prices', function ():
     $this->get(route('cafe.menu.design'))
         ->assertOk()
         ->assertSee('Ice V-60 Test')
-        ->assertSee('11.50/23 SR');
+        ->assertSee('Small')
+        ->assertSee('11.50 SR')
+        ->assertSee('Large')
+        ->assertSee('23 SR');
 });
 
 test('POS terminal supports modifier+qty modal, hides unpaid & print, and manages undelivered paid orders', function (): void {
