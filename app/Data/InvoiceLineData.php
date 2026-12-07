@@ -19,20 +19,31 @@ readonly class InvoiceLineData
 
   public function netExVat(): float
   {
-    return InvoiceLineMath::lineNetExVat(
+    return \App\Support\VatPricing::lineAmountsFromUnitEx(
       $this->unitPriceExVat,
       $this->quantity,
+      $this->vatRate,
       $this->discountExVat,
-    );
+    )['net'];
   }
 
   public function vatAmount(): float
   {
-    return InvoiceLineMath::lineVatAmount($this->netExVat(), $this->vatRate);
+    return \App\Support\VatPricing::lineAmountsFromUnitEx(
+      $this->unitPriceExVat,
+      $this->quantity,
+      $this->vatRate,
+      $this->discountExVat,
+    )['vat'];
   }
 
   public function lineIncVat(): float
   {
-    return InvoiceLineMath::lineIncVat($this->netExVat(), $this->vatRate);
+    return \App\Support\VatPricing::lineAmountsFromUnitEx(
+      $this->unitPriceExVat,
+      $this->quantity,
+      $this->vatRate,
+      $this->discountExVat,
+    )['line_inc'];
   }
 }

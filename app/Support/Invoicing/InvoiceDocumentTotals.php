@@ -30,13 +30,8 @@ final class InvoiceDocumentTotals
         $totalVat = 0.0;
 
         foreach ($lines as $line) {
-            $net = InvoiceLineMath::lineNetExVat(
-                $line->unitPriceExVat,
-                $line->quantity,
-                $line->discountExVat,
-            );
-            $subtotalEx += $net;
-            $totalVat += InvoiceLineMath::lineVatAmount($net, $line->vatRate);
+            $subtotalEx += $line->netExVat();
+            $totalVat += $line->vatAmount();
         }
 
         $subtotalEx = round($subtotalEx, 2);
