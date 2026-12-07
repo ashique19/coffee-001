@@ -449,20 +449,14 @@ class MenuManager extends Component
         $validated = $this->validate([
             'modifierNameEn' => ['required', 'string', 'max:120'],
             'modifierNameAr' => ['nullable', 'string', 'max:120'],
-            'modifierPriceInput' => ['required', 'numeric', 'min:0'],
-            'modifierVatRate' => ['required', 'numeric', 'min:0', 'max:100'],
             'modifierActive' => ['boolean'],
         ]);
-
-        $priceEx = $this->priceMode === 'inc'
-            ? VatPricing::exFromInc((float) $validated['modifierPriceInput'], (float) $validated['modifierVatRate'])
-            : (float) $validated['modifierPriceInput'];
 
         $payload = [
             'name_en' => $validated['modifierNameEn'],
             'name_ar' => $validated['modifierNameAr'] ?: null,
-            'price_ex_vat' => $priceEx,
-            'vat_rate' => (float) $validated['modifierVatRate'],
+            'price_ex_vat' => 0,
+            'vat_rate' => 15.0,
             'is_active' => $validated['modifierActive'],
         ];
 

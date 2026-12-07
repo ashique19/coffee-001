@@ -265,9 +265,9 @@
                     <li class="app-card flex items-center justify-between gap-2 p-3">
                         <div>
                             <p class="font-medium">{{ $mod->name_en }}</p>
-                            <p class="text-sm tabular-nums text-[var(--app-muted)]">
-                                + {{ number_format(\App\Support\VatPricing::incFromEx((float) $mod->price_ex_vat, (float) $mod->vat_rate), 2) }} SAR
-                            </p>
+                            @if($mod->name_ar)
+                                <p class="text-xs text-[var(--app-muted)]" dir="rtl">{{ $mod->name_ar }}</p>
+                            @endif
                         </div>
                         @if($canWrite)
                             <div class="flex gap-2">
@@ -615,8 +615,6 @@
             <form class="mt-4 space-y-3" wire:submit="saveModifier">
                 <x-form.input :label="__('catalog.name_en')" name="modifierNameEn" wire:model="modifierNameEn" required />
                 <x-form.input :label="__('catalog.name_ar')" name="modifierNameAr" wire:model="modifierNameAr" dir="rtl" />
-                <x-form.input type="number" :label="__('catalog.price')" name="modifierPriceInput" wire:model="modifierPriceInput" required />
-                <x-form.input type="number" :label="__('catalog.vat_rate')" name="modifierVatRate" wire:model="modifierVatRate" />
                 <x-form.toggle wire:model="modifierActive" name="modifierActive" :label="__('catalog.active')" />
                 <x-ui.livewire-action type="submit" target="saveModifier" loading="saving" class="tap-action-primary w-full" variant="primary">{{ __('catalog.save') }}</x-ui.livewire-action>
             </form>
