@@ -88,30 +88,22 @@ class PublicMenuDesignController extends Controller
     }
 
     /**
-     * @return array{name_en: string, name_ar: ?string, calories: ?int, price_en: string, price_ar: string}
+     * @return array{
+     *     name_en: string,
+     *     name_ar: ?string,
+     *     calories: ?int,
+     *     price_en: string,
+     *     price_ar: string,
+     *     modifiers: list<array{name_en: string, name_ar: ?string, price_en: string, price_ar: string}>
+     * }
      */
     private function formatItem(Product $product): array
     {
         $vatRate = (float) $product->vat_rate;
-        $modPrices = $product->modifiers
-            ->filter(fn ($m) => $m->pivot?->price_ex_vat !== null)
-            ->map(fn ($m) => VatPricing::incFromEx((float) $m->pivot->price_ex_vat, $vatRate))
-            ->unique()
-            ->sort()
-            ->values();
-
-        $prices = $modPrices->isNotEmpty()
-            ? $modPrices->all()
-            : [VatPricing::incFromEx((float) $product->price_ex_vat, $vatRate)];
-
-        $formattedList = array_map(
-            fn (float $p) => fmod($p, 1.0) === 0.0 ? number_format($p, 0, '.', '') : number_format($p, 2, '.', ''),
-            $prices
-        );
-
-        $formatted = implode('/', $formattedList);
-
-        $arabicDigits = strtr($formatted, [
+        $formatNum = static fn (float $p): string => fmod($p, 1.0) === 0.0
+            ? number_format($p, 0, '.', '')
+            : number_format($p, 2, '.', '');
+        $toArabic = static fn (string $s): string => strtr($s, [
             '0' => '٠',
             '1' => '١',
             '2' => '٢',
@@ -125,12 +117,41 @@ class PublicMenuDesignController extends Controller
             '.' => '٫',
         ]);
 
+        $modifierRows = $product->modifiers
+            ->filter(fn ($m) => $m->pivot?->price_ex_vat !== null)
+            ->map(function ($m) use ($vatRate, $formatNum, $toArabic): array {
+                $inc = VatPricing::incFromEx((float) $m->pivot->price_ex_vat, $vatRate);
+                $num = $formatNum($inc);
+
+                return [
+                    'sort_price' => $inc,
+                    'name_en' => (string) $m->name_en,
+                    'name_ar' => $m->name_ar ? (string) $m->name_ar : null,
+                    'price_en' => $num.' SR',
+                    'price_ar' => $toArabic($num).' ر.س',
+                ];
+            })
+            ->sortBy('sort_price')
+            ->values();
+
+        $prices = $modifierRows->isNotEmpty()
+            ? $modifierRows->pluck('sort_price')->unique()->values()->all()
+            : [VatPricing::incFromEx((float) $product->price_ex_vat, $vatRate)];
+
+        $formatted = implode('/', array_map($formatNum, $prices));
+
         return [
             'name_en' => $product->name_en,
             'name_ar' => $product->name_ar,
             'calories' => $product->calories,
             'price_en' => $formatted.' SR',
-            'price_ar' => $arabicDigits.' ر.س',
+            'price_ar' => $toArabic($formatted).' ر.س',
+            'modifiers' => $modifierRows->map(fn (array $row) => [
+                'name_en' => $row['name_en'],
+                'name_ar' => $row['name_ar'],
+                'price_en' => $row['price_en'],
+                'price_ar' => $row['price_ar'],
+            ])->all(),
         ];
     }
 }

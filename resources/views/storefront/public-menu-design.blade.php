@@ -195,6 +195,19 @@
                                                     @endif
                                                 </p>
                                             @endif
+                                            @if(! empty($item['modifiers']))
+                                                <div class="mt-1.5 flex flex-wrap gap-1.5">
+                                                    @foreach($item['modifiers'] as $mod)
+                                                        <span class="inline-flex items-center gap-1 rounded-md border border-[#225B3A]/20 bg-white/70 px-2 py-0.5 text-[11px] font-semibold text-[#1F3B2C] tabular-nums">
+                                                            <span>{{ $mod['name_en'] }}</span>
+                                                            @if($mod['name_ar'])
+                                                                <span class="font-ar text-[#225B3A]/80" dir="rtl">{{ $mod['name_ar'] }}</span>
+                                                            @endif
+                                                            <span class="text-[#E68A2E] font-bold">{{ $mod['price_en'] }}</span>
+                                                        </span>
+                                                    @endforeach
+                                                </div>
+                                            @endif
                                         </div>
                                         <div class="shrink-0 text-end tabular-nums">
                                             <p class="text-sm font-extrabold text-[#1F3B2C] sm:text-[15px]">{{ $item['price_en'] }}</p>
