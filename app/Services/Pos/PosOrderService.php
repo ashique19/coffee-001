@@ -301,13 +301,18 @@ class PosOrderService
 
     private function nextOrderNumber(Branch $branch): string
     {
+        $prefix = now()->format('ymd');
         $seq = PosOrder::query()
             ->withoutGlobalScopes()
-            ->where('branch_id', $branch->id)
             ->whereDate('created_at', today())
             ->count() + 1;
 
-        return $branch->code.'-'.now()->format('Ymd').'-'.str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
+        do {
+            $candidate = $prefix.'-'.str_pad((string) $seq, 3, '0', STR_PAD_LEFT);
+            $seq++;
+        } while (PosOrder::query()->withoutGlobalScopes()->where('order_number', $candidate)->exists());
+
+        return $candidate;
     }
 
     private function assertProductStock(PosOrder $order, Product $product, float $lineQty): void

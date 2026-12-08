@@ -44,7 +44,7 @@ class PosInvoiceService
 
         $lineItems = $this->mapLineItems($order);
 
-        $documentNumber = 'POS-'.$order->order_number;
+        $documentNumber = 'INV-'.$order->order_number;
 
         $draft = $this->invoiceIssueService->issueDraft(
             branch: $branch,
@@ -85,7 +85,7 @@ class PosInvoiceService
 
         $branch = $order->branch ?? Branch::query()->findOrFail($order->branch_id);
         $lineItems = $this->mapLineItems($order);
-        $documentNumber = 'POS-'.$order->order_number;
+        $documentNumber = 'INV-'.$order->order_number;
         $order->loadMissing('customer');
         $buyer = StandardBuyerPayload::fromCustomer($order->customer);
 
