@@ -132,6 +132,15 @@ class MenuManager extends Component
 
     public string $quickIngredientUnit = 'g';
 
+    public bool $showGoogleMapsModal = false;
+
+    /** @var list<array{account_name: string, location_name: string, title: string, store_code: ?string}> */
+    public array $googleLocations = [];
+
+    public string $selectedGoogleLocation = '';
+
+    public ?string $googleMapsError = null;
+
     public function mount(): void
     {
         $this->resolveBusiness();
@@ -569,11 +578,87 @@ class MenuManager extends Component
         $this->toastSuccess(__('inventory.saved'));
     }
 
-    public function render(): View
+    public function openGoogleMapsModal(\App\Services\GoogleMaps\GoogleBusinessProfileService $google): void
+    {
+        $this->authorizeCatalogWrite();
+        $this->googleMapsError = null;
+        $this->showGoogleMapsModal = true;
+        $tenant = BusinessSetting::singleton();
+        $this->selectedGoogleLocation = (string) ($google->selectedLocationName($tenant) ?? '');
+
+        if ($google->isConnected($tenant)) {
+            try {
+                $this->googleLocations = $google->listLocations($tenant);
+            } catch (\Throwable $e) {
+                $this->googleMapsError = $e->getMessage();
+                $this->googleLocations = [];
+            }
+        }
+    }
+
+    public function saveGoogleLocation(\App\Services\GoogleMaps\GoogleBusinessProfileService $google): void
+    {
+        $this->authorizeCatalogWrite();
+        if ($this->selectedGoogleLocation === '') {
+            return;
+        }
+
+        $title = $this->selectedGoogleLocation;
+        foreach ($this->googleLocations as $loc) {
+            if ($loc['location_name'] === $this->selectedGoogleLocation) {
+                $title = $loc['title'];
+                break;
+            }
+        }
+
+        $google->selectLocation(BusinessSetting::singleton(), $this->selectedGoogleLocation, $title);
+        $this->toastSuccess('Google Maps location saved.');
+    }
+
+    public function syncAllToGoogleMaps(\App\Services\GoogleMaps\GoogleBusinessProfileService $google): void
+    {
+        $this->authorizeCatalogWrite();
+        $this->googleMapsError = null;
+
+        try {
+            $result = $google->syncMenu(BusinessSetting::singleton());
+            $this->toastSuccess("Synced {$result['synced_count']} products to Google Maps.");
+        } catch (\Throwable $e) {
+            $this->googleMapsError = $e->getMessage();
+            $this->toastError($e->getMessage());
+        }
+    }
+
+    public function syncProductToGoogleMaps(int $productId, \App\Services\GoogleMaps\GoogleBusinessProfileService $google): void
+    {
+        $this->authorizeCatalogWrite();
+        $this->googleMapsError = null;
+
+        try {
+            $google->syncMenu(BusinessSetting::singleton(), $productId);
+            $this->toastSuccess('Product synced to Google Maps.');
+        } catch (\Throwable $e) {
+            $this->googleMapsError = $e->getMessage();
+            $this->toastError($e->getMessage());
+        }
+    }
+
+    public function disconnectGoogleMaps(\App\Services\GoogleMaps\GoogleBusinessProfileService $google): void
+    {
+        $this->authorizeCatalogWrite();
+        $google->disconnect(BusinessSetting::singleton());
+        $this->googleLocations = [];
+        $this->selectedGoogleLocation = '';
+        $this->showGoogleMapsModal = false;
+        $this->toastSuccess('Google Maps disconnected.');
+    }
+
+    public function render(\App\Services\GoogleMaps\GoogleBusinessProfileService $google): View
     {
         $categories = $this->categoryQuery()->orderBy('sort_order')->orderBy('name_en')->get();
         $products = $this->productQuery()->with(['category', 'modifiers'])->orderBy('sort_order')->orderBy('name_en')->get();
         $modifiers = $this->modifierQuery()->orderBy('name_en')->get();
+        $tenant = BusinessSetting::singleton();
 
         return view('livewire.catalog.menu-manager', [
             'categories' => $categories,
@@ -586,6 +671,11 @@ class MenuManager extends Component
             'ingredientOptions' => IngredientInventorySchema::ingredientsReady()
                 ? Ingredient::query()->whereNull('branch_id')->orderBy('name_en')->get()
                 : collect(),
+            'googleMapsConfigured' => $google->isConfigured(),
+            'googleMapsConnected' => $google->isConnected($tenant),
+            'googleMapsLocationTitle' => $google->selectedLocationTitle($tenant),
+            'googleMapsLastSyncedAt' => $google->lastSyncedAt($tenant),
+            'googleMapsSyncedProducts' => $google->syncedProductsMap($tenant),
         ]);
     }
 

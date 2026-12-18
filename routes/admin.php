@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AnalyticsExportController;
 use App\Http\Controllers\Admin\Auth\ForgotPasswordController;
 use App\Http\Controllers\Admin\Auth\LoginController;
 use App\Http\Controllers\Admin\Auth\ResetPasswordController;
+use App\Http\Controllers\Admin\GoogleMapsOAuthController;
 use App\Http\Controllers\Admin\InvoicePdfController;
 use App\Http\Controllers\Admin\InvoicePrintController;
 use App\Http\Controllers\Admin\Pos\ReceiptController;
@@ -58,6 +59,8 @@ Route::prefix('admin')->middleware('auth:tenant')->group(function (): void {
     Route::middleware('inventory.access')->group(function (): void {
         Route::get('/catalog', MenuManager::class)->name('admin.catalog');
         Route::get('/inventory', InventoryManager::class)->name('admin.inventory');
+        Route::get('/google-maps/connect', [GoogleMapsOAuthController::class, 'redirect'])->name('admin.google-maps.connect');
+        Route::get('/google-maps/callback', [GoogleMapsOAuthController::class, 'callback'])->name('admin.google-maps.callback');
     });
 
     Route::middleware('reports.access')->group(function (): void {

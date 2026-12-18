@@ -5,6 +5,38 @@
             <p class="app-page-lead">{{ __('catalog.subtitle') }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            @if($canWrite)
+                @if($googleMapsConnected ?? false)
+                    <button
+                        type="button"
+                        wire:click="syncAllToGoogleMaps"
+                        wire:loading.attr="disabled"
+                        wire:target="syncAllToGoogleMaps"
+                        class="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer"
+                        data-testid="google-maps-sync-all-btn"
+                    >
+                        <span>Sync All to Google Maps</span>
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="openGoogleMapsModal"
+                        class="tap-action-muted inline-flex items-center gap-1.5 text-xs font-semibold"
+                        data-testid="google-maps-settings-btn"
+                    >
+                        <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                        <span>{{ $googleMapsLocationTitle ?: 'Google Maps' }}</span>
+                    </button>
+                @else
+                    <button
+                        type="button"
+                        wire:click="openGoogleMapsModal"
+                        class="tap-action-muted inline-flex items-center gap-1.5 text-xs font-semibold"
+                        data-testid="google-maps-connect-btn"
+                    >
+                        <span>Connect Google Maps</span>
+                    </button>
+                @endif
+            @endif
             <a
                 href="{{ route('cafe.menu.design') }}"
                 target="_blank"
@@ -17,6 +49,17 @@
             </a>
         </div>
     </header>
+
+    @if(session('status'))
+        <div class="mb-3 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+            {{ session('status') }}
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="mb-3 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+            {{ session('error') }}
+        </div>
+    @endif
 
     <div class="app-section-tabs flex-wrap">
         @foreach (['products' => __('catalog.tab_products'), 'categories' => __('catalog.tab_categories'), 'modifiers' => __('catalog.tab_modifiers')] as $key => $label)
@@ -197,6 +240,22 @@
                                 @endif
 
                                 <div class="flex items-center gap-1 ms-auto">
+                                    @if(($googleMapsConnected ?? false) && filled($googleMapsLocationTitle ?? null))
+                                        @php
+                                            $isGoogleSynced = isset($googleMapsSyncedProducts[(string) $product->id]);
+                                        @endphp
+                                        <button
+                                            type="button"
+                                            class="tap-action-muted h-8 rounded-lg px-2 flex items-center gap-1 text-[11px] font-semibold {{ $isGoogleSynced ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-600' }}"
+                                            wire:click="syncProductToGoogleMaps({{ $product->id }})"
+                                            wire:loading.attr="disabled"
+                                            wire:target="syncProductToGoogleMaps({{ $product->id }})"
+                                            title="{{ $isGoogleSynced ? 'Synced to Google Maps — click to re-sync' : 'Sync to Google Maps' }}"
+                                            data-testid="product-google-sync-btn-{{ $product->id }}"
+                                        >
+                                            <span>{{ $isGoogleSynced ? '✓ Maps' : 'Sync Maps' }}</span>
+                                        </button>
+                                    @endif
                                     @if($inventoryReady ?? false)
                                         <button
                                             type="button"
@@ -618,6 +677,77 @@
                 <x-form.toggle wire:model="modifierActive" name="modifierActive" :label="__('catalog.active')" />
                 <x-ui.livewire-action type="submit" target="saveModifier" loading="saving" class="tap-action-primary w-full" variant="primary">{{ __('catalog.save') }}</x-ui.livewire-action>
             </form>
+        </div>
+    @endif
+
+    @if($showGoogleMapsModal && $canWrite)
+        <div class="app-sheet-backdrop fixed inset-0 z-40 bg-black/40" wire:click="$set('showGoogleMapsModal', false)"></div>
+        <div class="app-sheet fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto p-4 sm:inset-auto sm:start-1/2 sm:top-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl" role="dialog" data-testid="google-maps-modal">
+            <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--app-border)">
+                <h2 class="text-base font-bold text-[var(--app-text)]">Google Maps Menu Sync</h2>
+                <button type="button" class="tap-action-muted h-8 w-8 rounded-full p-0 flex items-center justify-center text-sm font-bold" wire:click="$set('showGoogleMapsModal', false)" aria-label="{{ __('catalog.cancel') }}">✕</button>
+            </div>
+            <div class="mt-4 space-y-4">
+                @if($googleMapsError)
+                    <div class="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+                        {{ $googleMapsError }}
+                    </div>
+                @endif
+
+                @if(! ($googleMapsConnected ?? false))
+                    <p class="text-xs leading-relaxed text-[var(--app-muted)]">
+                        Connect your Google Business Profile account to push your menu categories, products, modifier prices, and calories directly to Google Maps.
+                    </p>
+                    @if(! ($googleMapsConfigured ?? false))
+                        <div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                            Developer setup required: set <code>GOOGLE_MAPS_CLIENT_ID</code> and <code>GOOGLE_MAPS_CLIENT_SECRET</code> in <code>.env</code>.
+                        </div>
+                    @endif
+                    <a
+                        href="{{ route('admin.google-maps.connect') }}"
+                        class="tap-action-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold"
+                        data-testid="google-maps-oauth-link"
+                    >
+                        <span>Sign in with Google</span>
+                    </a>
+                @else
+                    <div class="rounded-xl border border-emerald-300 bg-emerald-50/70 p-3 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+                        <p class="font-bold">✓ Connected to Google Business Profile</p>
+                        @if($googleMapsLastSyncedAt)
+                            <p class="mt-0.5 opacity-80">Last synced: {{ \Carbon\Carbon::parse($googleMapsLastSyncedAt)->diffForHumans() }}</p>
+                        @endif
+                    </div>
+
+                    @if(count($googleLocations) > 0)
+                        <div class="space-y-2">
+                            <x-form.select label="Google Business Location" name="selectedGoogleLocation" wire:model="selectedGoogleLocation">
+                                <option value="">— Select location —</option>
+                                @foreach($googleLocations as $loc)
+                                    <option value="{{ $loc['location_name'] }}">{{ $loc['title'] }}{{ $loc['store_code'] ? ' ('.$loc['store_code'].')' : '' }}</option>
+                                @endforeach
+                            </x-form.select>
+                            <x-ui.livewire-action type="button" wire:click="saveGoogleLocation" target="saveGoogleLocation" loading="saving" variant="primary" class="tap-action-primary w-full">
+                                Save Location
+                            </x-ui.livewire-action>
+                        </div>
+                    @endif
+
+                    <div class="flex flex-wrap gap-2 border-t pt-3" style="border-color: var(--app-border)">
+                        <x-ui.livewire-action type="button" wire:click="syncAllToGoogleMaps" target="syncAllToGoogleMaps" loading="saving" variant="primary" class="tap-action-primary flex-1">
+                            Sync All Products
+                        </x-ui.livewire-action>
+                        <button
+                            type="button"
+                            wire:click="disconnectGoogleMaps"
+                            wire:confirm="Disconnect Google Maps account?"
+                            class="tap-action-muted px-3 text-xs font-semibold text-rose-600"
+                            data-testid="google-maps-disconnect-btn"
+                        >
+                            Disconnect
+                        </button>
+                    </div>
+                @endif
+            </div>
         </div>
     @endif
 </div>
