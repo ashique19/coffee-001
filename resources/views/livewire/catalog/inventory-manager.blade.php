@@ -29,7 +29,18 @@
             </div>
 
             @if($canManage)
-                <x-app.add-button type="button" wire:click="startCreate">{{ __('inventory.add') }}</x-app.add-button>
+                <button
+                    type="button"
+                    wire:click="startCreate"
+                    class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-bold shadow-xs transition hover:bg-[var(--app-surface-hover,#f8fafc)] cursor-pointer"
+                    style="border-color: var(--app-border); background: var(--app-surface); color: var(--app-text);"
+                    data-testid="inventory-add-btn"
+                >
+                    <svg class="h-4 w-4 shrink-0 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14" />
+                    </svg>
+                    <span>{{ __('inventory.add') }}</span>
+                </button>
             @endif
         </div>
     </header>
