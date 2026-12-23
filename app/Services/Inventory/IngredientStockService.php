@@ -40,13 +40,42 @@ final class IngredientStockService
         }
 
         $recipe = Recipe::query()->where('product_id', $productId)->with('lines')->first();
-        if ($recipe === null) {
+        if ($recipe !== null && $recipe->lines->isNotEmpty()) {
+            return $recipe->lines->map(fn ($row) => [
+                'ingredient_id' => (int) $row->ingredient_id,
+                'quantity_per_unit' => (float) $row->quantity,
+            ]);
+        }
+
+        // Fallback: if no explicit ingredients/recipe are linked, match an active inventory item by product name (1 unit per item)
+        $product = Product::query()->find($productId, ['id', 'name_en', 'name_ar']);
+        if ($product === null) {
             return collect();
         }
 
-        return $recipe->lines->map(fn ($row) => [
-            'ingredient_id' => (int) $row->ingredient_id,
-            'quantity_per_unit' => (float) $row->quantity,
+        $nameEn = mb_strtolower(trim((string) $product->name_en));
+        $nameAr = trim((string) ($product->name_ar ?? ''));
+
+        $matched = Ingredient::query()
+            ->where(function (Builder $q) use ($nameEn, $nameAr): void {
+                if ($nameEn !== '') {
+                    $q->whereRaw('LOWER(TRIM(name_en)) = ?', [$nameEn]);
+                }
+                if ($nameAr !== '') {
+                    $q->orWhereRaw('TRIM(name_ar) = ?', [$nameAr]);
+                }
+            })
+            ->first(['id']);
+
+        if ($matched === null) {
+            return collect();
+        }
+
+        return collect([
+            [
+                'ingredient_id' => (int) $matched->id,
+                'quantity_per_unit' => 1.0,
+            ],
         ]);
     }
 

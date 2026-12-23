@@ -59,3 +59,27 @@ test('paying a POS order reduces ingredient quantity_on_hand', function (): void
 
     expect((float) $ingredient->fresh()->quantity_on_hand)->toBe(480.0);
 });
+
+test('paying a POS order reduces matching inventory item by 1 even without explicit product_ingredients link', function (): void {
+    $product = Product::query()->where('is_active', true)->firstOrFail();
+    ProductIngredient::query()->where('product_id', $product->id)->delete();
+
+    $inventoryItem = Ingredient::query()->create([
+        'branch_id' => null,
+        'name_en' => $product->name_en,
+        'name_ar' => $product->name_ar,
+        'unit' => 'pcs',
+        'quantity_on_hand' => 10,
+        'reorder_level' => 2,
+        'low_stock_threshold' => 2,
+        'is_active' => true,
+    ]);
+
+    Livewire::actingAs($this->owner, 'tenant')
+        ->test(Terminal::class, ['branch' => $this->branch])
+        ->call('addProduct', $product->id)
+        ->call('pay')
+        ->assertHasNoErrors();
+
+    expect((float) $inventoryItem->fresh()->quantity_on_hand)->toBe(9.0);
+});
