@@ -28,55 +28,53 @@ final class IngredientStockService
             return collect();
         }
 
+        $items = collect();
+
         $rows = ProductIngredient::query()
             ->where('product_id', $productId)
             ->get(['ingredient_id', 'quantity_per_unit']);
 
         if ($rows->isNotEmpty()) {
-            return $rows->map(fn (ProductIngredient $row) => [
+            $items = $rows->map(fn (ProductIngredient $row) => [
                 'ingredient_id' => (int) $row->ingredient_id,
                 'quantity_per_unit' => (float) $row->quantity_per_unit,
             ]);
+        } else {
+            $recipe = Recipe::query()->where('product_id', $productId)->with('lines')->first();
+            if ($recipe !== null && $recipe->lines->isNotEmpty()) {
+                $items = $recipe->lines->map(fn ($row) => [
+                    'ingredient_id' => (int) $row->ingredient_id,
+                    'quantity_per_unit' => (float) $row->quantity,
+                ]);
+            }
         }
 
-        $recipe = Recipe::query()->where('product_id', $productId)->with('lines')->first();
-        if ($recipe !== null && $recipe->lines->isNotEmpty()) {
-            return $recipe->lines->map(fn ($row) => [
-                'ingredient_id' => (int) $row->ingredient_id,
-                'quantity_per_unit' => (float) $row->quantity,
-            ]);
-        }
-
-        // Fallback: if no explicit ingredients/recipe are linked, match an active inventory item by product name (1 unit per item)
+        // Also match any inventory item with the same product name (1 unit per item), if not already in the recipe list
         $product = Product::query()->find($productId, ['id', 'name_en', 'name_ar']);
-        if ($product === null) {
-            return collect();
+        if ($product !== null) {
+            $nameEn = mb_strtolower(trim((string) $product->name_en));
+            $nameAr = trim((string) ($product->name_ar ?? ''));
+
+            $matched = Ingredient::query()
+                ->where(function (Builder $q) use ($nameEn, $nameAr): void {
+                    if ($nameEn !== '') {
+                        $q->whereRaw('LOWER(TRIM(name_en)) = ?', [$nameEn]);
+                    }
+                    if ($nameAr !== '') {
+                        $q->orWhereRaw('TRIM(name_ar) = ?', [$nameAr]);
+                    }
+                })
+                ->first(['id']);
+
+            if ($matched !== null && ! $items->contains('ingredient_id', (int) $matched->id)) {
+                $items->push([
+                    'ingredient_id' => (int) $matched->id,
+                    'quantity_per_unit' => 1.0,
+                ]);
+            }
         }
 
-        $nameEn = mb_strtolower(trim((string) $product->name_en));
-        $nameAr = trim((string) ($product->name_ar ?? ''));
-
-        $matched = Ingredient::query()
-            ->where(function (Builder $q) use ($nameEn, $nameAr): void {
-                if ($nameEn !== '') {
-                    $q->whereRaw('LOWER(TRIM(name_en)) = ?', [$nameEn]);
-                }
-                if ($nameAr !== '') {
-                    $q->orWhereRaw('TRIM(name_ar) = ?', [$nameAr]);
-                }
-            })
-            ->first(['id']);
-
-        if ($matched === null) {
-            return collect();
-        }
-
-        return collect([
-            [
-                'ingredient_id' => (int) $matched->id,
-                'quantity_per_unit' => 1.0,
-            ],
-        ]);
+        return $items;
     }
 
     /**
