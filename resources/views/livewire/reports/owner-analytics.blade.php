@@ -27,8 +27,16 @@
     </header>
 
     <section class="app-card flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-end">
-        <div class="app-section-tabs">
-            @foreach (['7d' => __('reports.preset_7d'), '30d' => __('reports.preset_30d'), '90d' => __('reports.preset_90d'), 'month' => __('reports.preset_month')] as $key => $label)
+        <div class="app-section-tabs flex-wrap">
+            @foreach ([
+                'today' => __('Today'),
+                'yesterday' => __('Yesterday'),
+                '7d' => __('reports.preset_7d'),
+                '30d' => __('reports.preset_30d'),
+                'month' => __('reports.preset_month'),
+                'last_month' => __('Last month'),
+                'custom' => __('Custom'),
+            ] as $key => $label)
                 <button
                     type="button"
                     wire:click="applyPreset('{{ $key }}')"

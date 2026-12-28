@@ -37,7 +37,7 @@ class OwnerAnalytics extends Component
     public string $granularity = 'day';
 
     #[Url]
-    public string $preset = '7d';
+    public string $preset = 'today';
 
     public function mount(): void
     {
@@ -53,18 +53,38 @@ class OwnerAnalytics extends Component
         $this->applyPreset($value);
     }
 
+    public function updatedDateFrom(): void
+    {
+        $this->preset = 'custom';
+    }
+
+    public function updatedDateTo(): void
+    {
+        $this->preset = 'custom';
+    }
+
     public function applyPreset(string $preset): void
     {
+        $this->preset = $preset;
+
+        if ($preset === 'custom') {
+            return;
+        }
+
         $tz = config('app.timezone');
-        $to = Carbon::now($tz)->endOfDay();
-        $from = match ($preset) {
-            '30d' => $to->copy()->subDays(29)->startOfDay(),
-            '90d' => $to->copy()->subDays(89)->startOfDay(),
-            'month' => $to->copy()->startOfMonth(),
-            default => $to->copy()->subDays(6)->startOfDay(),
+        $now = Carbon::now($tz);
+
+        [$from, $to] = match ($preset) {
+            'today' => [$now->copy()->startOfDay(), $now->copy()->endOfDay()],
+            'yesterday' => [$now->copy()->subDay()->startOfDay(), $now->copy()->subDay()->endOfDay()],
+            '7d' => [$now->copy()->subDays(6)->startOfDay(), $now->copy()->endOfDay()],
+            '30d' => [$now->copy()->subDays(29)->startOfDay(), $now->copy()->endOfDay()],
+            '90d' => [$now->copy()->subDays(89)->startOfDay(), $now->copy()->endOfDay()],
+            'month' => [$now->copy()->startOfMonth(), $now->copy()->endOfDay()],
+            'last_month' => [$now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth()],
+            default => [$now->copy()->startOfDay(), $now->copy()->endOfDay()],
         };
 
-        $this->preset = $preset;
         $this->dateFrom = $from->toDateString();
         $this->dateTo = $to->toDateString();
     }

@@ -153,10 +153,23 @@ class InventoryCostAndDailyProfitTest extends TestCase
         $this->actingAs($user, 'tenant');
 
         Livewire::test(OwnerAnalytics::class)
+            ->assertSet('preset', 'today')
+            ->assertSet('dateFrom', now(config('app.timezone'))->toDateString())
+            ->assertSet('dateTo', now(config('app.timezone'))->toDateString())
             ->assertSee('Orders by Day — Item Breakdown')
             ->assertSee('Flat White')
             ->assertSee('23.00') // Revenue (2 * 11.50)
             ->assertSee('6.00')  // Cost (2 * 3.00)
-            ->assertSee('17.00'); // Profit (23.00 - 6.00)
+            ->assertSee('17.00') // Profit (23.00 - 6.00)
+            ->call('applyPreset', 'yesterday')
+            ->assertSet('preset', 'yesterday')
+            ->assertSet('dateFrom', now(config('app.timezone'))->subDay()->toDateString())
+            ->assertSet('dateTo', now(config('app.timezone'))->subDay()->toDateString())
+            ->call('applyPreset', 'last_month')
+            ->assertSet('preset', 'last_month')
+            ->assertSet('dateFrom', now(config('app.timezone'))->subMonthNoOverflow()->startOfMonth()->toDateString())
+            ->assertSet('dateTo', now(config('app.timezone'))->subMonthNoOverflow()->endOfMonth()->toDateString())
+            ->set('dateFrom', '2026-12-01')
+            ->assertSet('preset', 'custom');
     }
 }
