@@ -186,9 +186,25 @@ class OwnerAnalytics extends Component
         krsort($byDay);
 
         $days = [];
+        $cumulativeMap = [];
         $grand = ['qty' => 0, 'revenue' => 0.0, 'cost' => 0.0, 'profit' => 0.0];
 
         foreach ($byDay as $date => $itemsMap) {
+            foreach ($itemsMap as $itemKey => $rawItem) {
+                if (! isset($cumulativeMap[$itemKey])) {
+                    $cumulativeMap[$itemKey] = [
+                        'name' => $rawItem['name'],
+                        'qty' => 0,
+                        'revenue' => 0.0,
+                        'cost' => 0.0,
+                        'profit' => 0.0,
+                    ];
+                }
+                $cumulativeMap[$itemKey]['qty'] += $rawItem['qty'];
+                $cumulativeMap[$itemKey]['revenue'] += $rawItem['revenue'];
+                $cumulativeMap[$itemKey]['cost'] += $rawItem['cost'];
+            }
+
             $items = array_values($itemsMap);
             usort($items, fn (array $a, array $b) => $b['revenue'] <=> $a['revenue']);
 
@@ -219,12 +235,22 @@ class OwnerAnalytics extends Component
             ];
         }
 
+        $cumulative = array_values($cumulativeMap);
+        usort($cumulative, fn (array $a, array $b) => $b['revenue'] <=> $a['revenue']);
+        foreach ($cumulative as &$row) {
+            $row['revenue'] = round($row['revenue'], 2);
+            $row['cost'] = round($row['cost'], 2);
+            $row['profit'] = round($row['revenue'] - $row['cost'], 2);
+        }
+        unset($row);
+
         $grand['revenue'] = round($grand['revenue'], 2);
         $grand['cost'] = round($grand['cost'], 2);
         $grand['profit'] = round($grand['revenue'] - $grand['cost'], 2);
 
         return [
             'days' => $days,
+            'cumulative' => $cumulative,
             'grand' => $grand,
         ];
     }

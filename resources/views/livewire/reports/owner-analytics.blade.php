@@ -150,6 +150,55 @@
                         </div>
                     </div>
                 @endforeach
+
+                <div class="overflow-hidden rounded-xl border-2 border-amber-500/40 bg-amber-50/30 dark:bg-amber-950/10">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 px-3 py-2 text-xs font-bold">
+                        <span class="text-[var(--app-text)]">
+                            {{ __('Period Cumulative Report') }}
+                            <span class="font-normal text-[var(--app-muted)]">({{ $dateFrom }} → {{ $dateTo }})</span>
+                        </span>
+                        <span class="tabular-nums text-[var(--app-muted)]">
+                            {{ count($dailyBreakdown['days']) }} {{ \Illuminate\Support\Str::plural(__('day'), count($dailyBreakdown['days'])) }}
+                        </span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-start text-sm">
+                            <thead>
+                                <tr class="border-y text-xs font-semibold text-[var(--app-muted)]" style="border-color: var(--app-border)">
+                                    <th class="px-3 py-2 text-start">{{ __('Item') }}</th>
+                                    <th class="px-3 py-2 text-end">{{ __('Qty') }}</th>
+                                    <th class="px-3 py-2 text-end">{{ __('Revenue') }}</th>
+                                    <th class="px-3 py-2 text-end">{{ __('Cost') }}</th>
+                                    <th class="px-3 py-2 text-end">{{ __('Profit') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y" style="border-color: var(--app-border)">
+                                @foreach ($dailyBreakdown['cumulative'] as $row)
+                                    <tr>
+                                        <td class="px-3 py-2 font-medium text-[var(--app-text)]">{{ $row['name'] }}</td>
+                                        <td class="px-3 py-2 text-end tabular-nums text-[var(--app-text)]">{{ $row['qty'] }}</td>
+                                        <td class="px-3 py-2 text-end tabular-nums text-[var(--app-text)]">{{ number_format($row['revenue'], 2) }}</td>
+                                        <td class="px-3 py-2 text-end tabular-nums text-[var(--app-muted)]">{{ number_format($row['cost'], 2) }}</td>
+                                        <td class="px-3 py-2 text-end tabular-nums font-semibold {{ $row['profit'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                            {{ number_format($row['profit'], 2) }}
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                            <tfoot>
+                                <tr class="border-t-2 bg-slate-50/80 font-bold dark:bg-slate-900/60" style="border-color: var(--app-border)">
+                                    <td class="px-3 py-2.5 text-start text-[var(--app-text)]">{{ __('Period Total') }}</td>
+                                    <td class="px-3 py-2.5 text-end tabular-nums text-[var(--app-text)]">{{ $dailyBreakdown['grand']['qty'] }}</td>
+                                    <td class="px-3 py-2.5 text-end tabular-nums text-[var(--app-text)]">{{ number_format($dailyBreakdown['grand']['revenue'], 2) }} SAR</td>
+                                    <td class="px-3 py-2.5 text-end tabular-nums text-[var(--app-muted)]">{{ number_format($dailyBreakdown['grand']['cost'], 2) }} SAR</td>
+                                    <td class="px-3 py-2.5 text-end tabular-nums {{ $dailyBreakdown['grand']['profit'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                        {{ number_format($dailyBreakdown['grand']['profit'], 2) }} SAR
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
             </div>
         @endif
     </section>
