@@ -10,10 +10,12 @@
             <input
                 type="email"
                 name="email"
-                value="{{ old('email', $email) }}"
+                value="{{ $email }}"
                 required
+                readonly
+                aria-readonly="true"
                 autocomplete="username"
-                @class(['auth-input', 'auth-input--invalid' => $errors->has('email')])
+                @class(['auth-input bg-slate-100/80 text-slate-500 cursor-not-allowed', 'auth-input--invalid' => $errors->has('email')])
                 @if($errors->has('email')) aria-invalid="true" @endif
             >
             @error('email')
