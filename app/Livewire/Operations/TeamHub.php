@@ -47,7 +47,7 @@ class TeamHub extends Component
 
     public string $staffPassword = '';
 
-    public ?int $staffBranchId = null;
+    public int|string|null $staffBranchId = null;
 
     /** @var list<string> */
     public array $staffRoles = ['cashier'];
@@ -126,6 +126,10 @@ class TeamHub extends Component
 
     public function saveStaff(StaffAdminService $staffAdmin): void
     {
+        $this->staffBranchId = ($this->staffBranchId === '' || $this->staffBranchId === null)
+            ? null
+            : (int) $this->staffBranchId;
+
         $rules = [
             'staffName' => ['required', 'string', 'max:120'],
             'staffEmail' => ['required', 'email', 'max:255', Rule::unique('staff_users', 'email')->ignore($this->editingStaffId)],
@@ -134,12 +138,13 @@ class TeamHub extends Component
             'staffActive' => ['boolean'],
         ];
         if ($this->editingStaffId === null) {
-            $rules['staffPassword'] = ['required', 'string', 'min:12'];
+            $rules['staffPassword'] = ['required', 'string', 'min:8'];
         } else {
-            $rules['staffPassword'] = ['nullable', 'string', 'min:12'];
+            $rules['staffPassword'] = ['nullable', 'string', 'min:8'];
         }
 
         $validated = $this->validate($rules);
+        $tenant = $this->tenant ?? BusinessSetting::singleton();
 
         if ($this->editingStaffId) {
             $user = $this->staffQuery()->findOrFail($this->editingStaffId);
@@ -148,15 +153,15 @@ class TeamHub extends Component
                 'email' => $validated['staffEmail'],
                 'branch_id' => $validated['staffBranchId'] ?: null,
             ]);
-            if ($validated['staffPassword'] !== '') {
+            if (($validated['staffPassword'] ?? '') !== '') {
                 $user->update(['password' => Hash::make($validated['staffPassword'])]);
             }
             $staffAdmin->setActive($user, $validated['staffActive']);
-            $staffAdmin->syncRoles($this->tenant, $user, $validated['staffRoles']);
+            $staffAdmin->syncRoles($tenant, $user, $validated['staffRoles']);
             $this->toastSuccess(__('operations.staff_updated'));
         } else {
             $staffAdmin->createUser(
-                $this->tenant,
+                $tenant,
                 $validated['staffName'],
                 $validated['staffEmail'],
                 $validated['staffPassword'],

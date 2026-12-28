@@ -153,11 +153,14 @@
     @if ($showStaffForm)
         <div class="app-sheet-backdrop fixed inset-0 z-40 bg-black/40" wire:click="$set('showStaffForm', false)"></div>
         <div class="app-sheet fixed inset-x-0 bottom-0 z-50 max-h-[90vh] overflow-y-auto p-4 sm:inset-auto sm:start-1/2 sm:top-1/2 sm:w-full sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
-            <h2 class="text-lg font-semibold">{{ $editingStaffId ? __('operations.edit_staff') : __('operations.add_staff') }}</h2>
+            <div class="flex items-center justify-between border-b pb-3" style="border-color: var(--app-border)">
+                <h2 class="text-lg font-semibold">{{ $editingStaffId ? __('operations.edit_staff') : __('operations.add_staff') }}</h2>
+                <button type="button" class="tap-action-muted h-8 w-8 rounded-full p-0 flex items-center justify-center text-sm font-bold" wire:click="$set('showStaffForm', false)" aria-label="{{ __('catalog.cancel') }}">✕</button>
+            </div>
             <form class="mt-4 space-y-3" wire:submit="saveStaff">
                 <x-form.input :label="__('operations.name')" name="staffName" wire:model="staffName" required />
                 <x-form.input type="email" :label="__('operations.email')" name="staffEmail" wire:model="staffEmail" required />
-                <x-form.input type="password" :label="__('operations.password')" name="staffPassword" wire:model="staffPassword" @if(!$editingStaffId) required @endif />
+                <x-form.input type="password" :label="__('operations.password')" name="staffPassword" wire:model="staffPassword" hint="Minimum 8 characters" @if(!$editingStaffId) required @endif />
                 <x-form.select :label="__('operations.branch_assign')" name="staffBranchId" wire:model="staffBranchId">
                     <option value="">{{ __('operations.no_branch') }}</option>
                     @foreach ($branches as $branch)
@@ -165,14 +168,17 @@
                     @endforeach
                 </x-form.select>
                 <fieldset>
-                    <legend class="text-xs font-medium">{{ __('operations.roles') }}</legend>
+                    <legend class="text-xs font-medium">{{ __('operations.roles') }} <span class="text-rose-600">*</span></legend>
                     <div class="mt-2 flex flex-wrap gap-2">
                         @foreach ($roleOptions as $role)
-                            <label class="flex items-center gap-1 text-xs">
+                            <label class="flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium cursor-pointer" style="border-color: var(--app-border)">
                                 <input type="checkbox" value="{{ $role }}" wire:model="staffRoles"> {{ $role }}
                             </label>
                         @endforeach
                     </div>
+                    @error('staffRoles')
+                        <p class="mt-1 text-xs font-medium text-rose-600" role="alert">{{ $message }}</p>
+                    @enderror
                 </fieldset>
                 <x-form.toggle wire:model="staffActive" name="staffActive" :label="__('operations.active')" />
                 <x-ui.livewire-action type="submit" target="saveStaff" loading="saving" class="w-full" variant="primary">{{ __('operations.save') }}</x-ui.livewire-action>
