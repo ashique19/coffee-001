@@ -14,13 +14,14 @@ class StaffPasswordReset
 {
   public function tokenStorageKey(string $email): string
   {
-    return 'staff:'.$email;
+    return 'staff:'.mb_strtolower(trim($email));
   }
 
   public function sendResetLink(BusinessSetting $business, string $email): bool
   {
+    $normalizedEmail = mb_strtolower(trim($email));
     $user = StaffUser::query()
-      ->where('email', $email)
+      ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
       ->first();
 
     if ($user === null || ! $user->is_active) {
@@ -28,13 +29,13 @@ class StaffPasswordReset
     }
 
     $token = Str::random(64);
-    $key = $this->tokenStorageKey($email);
+    $key = $this->tokenStorageKey($user->email);
 
     DB::table($this->table())->updateOrInsert(
       ['email' => $key],
       [
         'token' => Hash::make($token),
-        'created_at' => now(),
+        'created_at' => Carbon::now('UTC')->toDateTimeString(),
       ],
     );
 
@@ -49,8 +50,9 @@ class StaffPasswordReset
       return false;
     }
 
+    $normalizedEmail = mb_strtolower(trim($email));
     $user = StaffUser::query()
-      ->where('email', $email)
+      ->whereRaw('LOWER(email) = ?', [$normalizedEmail])
       ->first();
 
     if ($user === null || ! $user->is_active) {
@@ -78,10 +80,10 @@ class StaffPasswordReset
       return false;
     }
 
-    $created = Carbon::parse($record->created_at);
+    $created = Carbon::parse($record->created_at, 'UTC');
     $expiry = (int) config('auth.passwords.tenant_users.expire', 60);
 
-    return $created->addMinutes($expiry)->isFuture();
+    return $created->copy()->addMinutes($expiry)->isAfter(Carbon::now('UTC'));
   }
 
   protected function table(): string
