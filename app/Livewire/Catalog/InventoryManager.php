@@ -13,6 +13,7 @@ use App\Support\Inventory\IngredientInventorySchema;
 use App\Business\BusinessContext;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -37,6 +38,8 @@ class InventoryManager extends Component
     public string $unit = 'g';
 
     public string $quantityOnHand = '0';
+
+    public string $costPerUnit = '0';
 
     public string $lowStockThreshold = '0';
 
@@ -85,6 +88,7 @@ class InventoryManager extends Component
         $this->nameBn = (string) ($ing->name_bn ?? '');
         $this->unit = (string) $ing->unit;
         $this->quantityOnHand = (string) $ing->quantity_on_hand;
+        $this->costPerUnit = (string) ($ing->cost_per_unit ?? 0);
         $this->lowStockThreshold = IngredientInventorySchema::hasLowStockThreshold()
             ? (string) ($ing->low_stock_threshold ?? 0)
             : (string) ($ing->reorder_level ?? 0);
@@ -102,6 +106,7 @@ class InventoryManager extends Component
             'nameBn' => ['nullable', 'string', 'max:160'],
             'unit' => ['required', 'string', 'max:16'],
             'quantityOnHand' => ['required', 'numeric', 'min:0'],
+            'costPerUnit' => ['nullable', 'numeric', 'min:0'],
             'lowStockThreshold' => ['required', 'numeric', 'min:0'],
             'isActive' => ['boolean'],
         ]);
@@ -115,6 +120,12 @@ class InventoryManager extends Component
             'is_active' => $validated['isActive'],
             'branch_id' => null,
         ];
+
+        if (Schema::hasColumn('ingredients', 'cost_per_unit')) {
+            $payload['cost_per_unit'] = $validated['costPerUnit'] !== null && $validated['costPerUnit'] !== ''
+                ? $validated['costPerUnit']
+                : 0;
+        }
 
         if (IngredientInventorySchema::hasI18nColumns()) {
             $payload['name_bn'] = $validated['nameBn'] ?: null;
@@ -308,6 +319,7 @@ class InventoryManager extends Component
             'nameBn' => 'nullable|string|max:160',
             'unit' => 'required|string|max:16',
             'quantityOnHand' => 'nullable|numeric|min:0',
+            'costPerUnit' => 'nullable|numeric|min:0',
             'lowStockThreshold' => 'nullable|numeric|min:0',
         ];
     }
@@ -337,6 +349,7 @@ class InventoryManager extends Component
         $this->nameBn = '';
         $this->unit = 'g';
         $this->quantityOnHand = '0';
+        $this->costPerUnit = '0';
         $this->lowStockThreshold = '0';
         $this->isActive = true;
     }

@@ -75,6 +75,77 @@
         <x-app.stat-card :label="__('reports.aov')" :value="number_format($summary['avg_order_value'], 2).' SAR'" icon="clock" />
     </div>
 
+    <section class="app-card mt-4 p-4">
+        <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 class="text-sm font-semibold uppercase tracking-wide text-[var(--app-muted)]">{{ __('Orders by Day — Item Breakdown') }}</h2>
+                <p class="text-xs text-[var(--app-muted)]">{{ __('Item quantity, revenue, ingredient cost, and profit per day.') }}</p>
+            </div>
+            @if (count($dailyBreakdown['days']) > 0)
+                <div class="flex flex-wrap items-center gap-3 text-xs tabular-nums">
+                    <span class="text-[var(--app-muted)]">{{ __('Total Qty') }}: <strong class="text-[var(--app-text)]">{{ $dailyBreakdown['grand']['qty'] }}</strong></span>
+                    <span class="text-[var(--app-muted)]">{{ __('Revenue') }}: <strong class="text-[var(--app-text)]">{{ number_format($dailyBreakdown['grand']['revenue'], 2) }} SAR</strong></span>
+                    <span class="text-[var(--app-muted)]">{{ __('Cost') }}: <strong class="text-[var(--app-text)]">{{ number_format($dailyBreakdown['grand']['cost'], 2) }} SAR</strong></span>
+                    <span class="text-[var(--app-muted)]">{{ __('Profit') }}:
+                        <strong class="{{ $dailyBreakdown['grand']['profit'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                            {{ number_format($dailyBreakdown['grand']['profit'], 2) }} SAR
+                        </strong>
+                    </span>
+                </div>
+            @endif
+        </div>
+
+        @if (count($dailyBreakdown['days']) === 0)
+            <p class="mt-4 py-6 text-center text-sm text-[var(--app-muted)]">{{ __('No paid orders in the selected date range.') }}</p>
+        @else
+            <div class="mt-4 space-y-4">
+                @foreach ($dailyBreakdown['days'] as $day)
+                    <div class="overflow-hidden rounded-xl border" style="border-color: var(--app-border)">
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 px-3 py-2 text-xs font-semibold dark:bg-slate-900/50">
+                            <span class="text-[var(--app-text)]">{{ \Illuminate\Support\Carbon::parse($day['date'])->format('D, d M Y') }}</span>
+                            <div class="flex flex-wrap items-center gap-3 tabular-nums text-[var(--app-muted)]">
+                                <span>{{ __('Qty') }}: <strong class="text-[var(--app-text)]">{{ $day['totals']['qty'] }}</strong></span>
+                                <span>{{ __('Revenue') }}: <strong class="text-[var(--app-text)]">{{ number_format($day['totals']['revenue'], 2) }}</strong></span>
+                                <span>{{ __('Cost') }}: <strong class="text-[var(--app-text)]">{{ number_format($day['totals']['cost'], 2) }}</strong></span>
+                                <span>{{ __('Profit') }}:
+                                    <strong class="{{ $day['totals']['profit'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                        {{ number_format($day['totals']['profit'], 2) }} SAR
+                                    </strong>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-start text-sm">
+                                <thead>
+                                    <tr class="border-y text-xs font-semibold text-[var(--app-muted)]" style="border-color: var(--app-border)">
+                                        <th class="px-3 py-2 text-start">{{ __('Item') }}</th>
+                                        <th class="px-3 py-2 text-end">{{ __('Qty') }}</th>
+                                        <th class="px-3 py-2 text-end">{{ __('Revenue') }}</th>
+                                        <th class="px-3 py-2 text-end">{{ __('Cost') }}</th>
+                                        <th class="px-3 py-2 text-end">{{ __('Profit') }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y" style="border-color: var(--app-border)">
+                                    @foreach ($day['items'] as $row)
+                                        <tr>
+                                            <td class="px-3 py-2 font-medium text-[var(--app-text)]">{{ $row['name'] }}</td>
+                                            <td class="px-3 py-2 text-end tabular-nums text-[var(--app-text)]">{{ $row['qty'] }}</td>
+                                            <td class="px-3 py-2 text-end tabular-nums text-[var(--app-text)]">{{ number_format($row['revenue'], 2) }}</td>
+                                            <td class="px-3 py-2 text-end tabular-nums text-[var(--app-muted)]">{{ number_format($row['cost'], 2) }}</td>
+                                            <td class="px-3 py-2 text-end tabular-nums font-semibold {{ $row['profit'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                                {{ number_format($row['profit'], 2) }}
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </section>
+
     @php
         $analyticsPayload = [
             'report' => $report,

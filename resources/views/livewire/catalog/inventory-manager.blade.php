@@ -253,6 +253,10 @@
                                 <span>{{ __('inventory.low_stock_threshold') }}: {{ number_format($threshold, 2) }} {{ $ing->unit }}</span>
                                 <span>{{ $pct }}%</span>
                             </div>
+                            <div class="flex items-center justify-between text-[11px] text-[var(--app-muted)] tabular-nums">
+                                <span>{{ __('Cost per unit') }}</span>
+                                <span class="font-semibold text-[var(--app-text)]">{{ number_format((float) ($ing->cost_per_unit ?? 0), 2) }} SAR / {{ $ing->unit }}</span>
+                            </div>
                         </div>
                     </div>
 
@@ -318,6 +322,7 @@
                             <th class="py-3 px-4 text-start">{{ __('catalog.nav') }}</th>
                             <th class="py-3 px-4 text-start">{{ __('inventory.stock_status') }}</th>
                             <th class="py-3 px-4 text-end">{{ __('inventory.quantity_on_hand') }}</th>
+                            <th class="py-3 px-4 text-end">{{ __('Cost per unit') }}</th>
                             <th class="py-3 px-4 text-end">{{ __('inventory.low_stock_threshold') }}</th>
                             <th class="py-3 px-4 text-start min-w-32">{{ __('inventory.stock_level') }}</th>
                             @if($canManage)
@@ -366,6 +371,9 @@
                                 </td>
                                 <td class="py-3 px-4 text-end tabular-nums font-bold {{ $isOut ? 'text-rose-600' : ($isLow ? 'text-amber-600' : 'text-[var(--app-text)]') }}">
                                     {{ number_format($qty, 2) }} <span class="text-xs font-normal text-[var(--app-muted)]">{{ $ing->unit }}</span>
+                                </td>
+                                <td class="py-3 px-4 text-end tabular-nums text-[var(--app-text)]">
+                                    {{ number_format((float) ($ing->cost_per_unit ?? 0), 2) }} <span class="text-xs text-[var(--app-muted)]">SAR</span>
                                 </td>
                                 <td class="py-3 px-4 text-end tabular-nums text-[var(--app-muted)]">
                                     {{ number_format($threshold, 2) }} {{ $ing->unit }}
@@ -498,6 +506,7 @@
                     <x-form.input :label="__('catalog.name_bn')" name="nameBn" wire:model="nameBn" />
                     <x-form.input :label="__('inventory.unit')" name="unit" wire:model="unit" placeholder="g, ml, pcs, shots..." required />
                     <x-form.input type="number" step="any" min="0" :label="__('inventory.quantity_on_hand')" name="quantityOnHand" wire:model="quantityOnHand" required />
+                    <x-form.input type="number" step="0.01" min="0" :label="__('Cost per unit (SAR)')" name="costPerUnit" wire:model="costPerUnit" />
                     <x-form.input type="number" step="any" min="0" :label="__('inventory.low_stock_threshold')" name="lowStockThreshold" wire:model="lowStockThreshold" required />
                     <x-form.toggle wire:model="isActive" name="isActive" :label="__('catalog.active')" />
                     <div class="flex items-center gap-2 pt-2">

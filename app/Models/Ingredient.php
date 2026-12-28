@@ -18,6 +18,7 @@ class Ingredient extends Model
         'name_bn',
         'unit',
         'quantity_on_hand',
+        'cost_per_unit',
         'reorder_level',
         'low_stock_threshold',
         'is_active',
@@ -27,6 +28,7 @@ class Ingredient extends Model
     {
         return [
             'quantity_on_hand' => 'decimal:3',
+            'cost_per_unit' => 'decimal:4',
             'reorder_level' => 'decimal:3',
             'low_stock_threshold' => 'decimal:3',
             'is_active' => 'boolean',
