@@ -72,7 +72,7 @@ final class InvoiceCashReceiptView
 
         $totals = (array) ($t['totals'] ?? []);
         $totalInc = (float) ($totals['total_inc_vat'] ?? $t['total_inc_vat'] ?? 0);
-        $paid = self::amountPaid($t, $totalInc);
+        $paid = self::amountPaid($t, $totalInc, $order);
         $change = round($paid - $totalInc, 2);
         if ($change < 0.005) {
             $change = 0.0;
@@ -188,8 +188,13 @@ final class InvoiceCashReceiptView
     /**
      * @param  array<string, mixed>  $t
      */
-    private static function amountPaid(array $t, float $totalInc): float
+    private static function amountPaid(array $t, float $totalInc, ?PosOrder $order = null): float
     {
+        $orderPaid = is_array($order?->metadata) ? ($order->metadata['amount_paid'] ?? null) : null;
+        if (is_numeric($orderPaid) && (float) $orderPaid > 0) {
+            return round((float) $orderPaid, 2);
+        }
+
         $payloadPaid = $t['amount_paid'] ?? $t['tendered'] ?? null;
         if (is_numeric($payloadPaid)) {
             return round((float) $payloadPaid, 2);

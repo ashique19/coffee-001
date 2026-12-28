@@ -53,6 +53,8 @@ class Terminal extends Component
 
     public string $paymentMethod = 'cash';
 
+    public string $amountReceived = '';
+
     /** Keeps the mobile cart sheet open across Livewire DOM patches. */
     public bool $mobileCartOpen = false;
 
@@ -320,7 +322,15 @@ class Terminal extends Component
     {
         try {
             $method = PosPaymentMethod::from($this->paymentMethod);
-            $order = $checkout->pay($this->currentOrder(), $method, Auth::guard('tenant')->user());
+            $current = $this->currentOrder();
+            if ($method === PosPaymentMethod::Cash && $this->amountReceived !== '' && is_numeric($this->amountReceived) && (float) $this->amountReceived > 0) {
+                $meta = is_array($current->metadata) ? $current->metadata : [];
+                $meta['amount_paid'] = round((float) $this->amountReceived, 2);
+                $current->forceFill(['metadata' => $meta])->save();
+            }
+
+            $order = $checkout->pay($current, $method, Auth::guard('tenant')->user());
+            $this->amountReceived = '';
             $this->receiptOrderId = $order->id;
             $this->mobileCartOpen = false;
             $this->dispatch('pos-receipt-opened', autoprint: (bool) config('pos.auto_print_receipt'));

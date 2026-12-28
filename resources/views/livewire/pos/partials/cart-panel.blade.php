@@ -187,13 +187,60 @@
     </fieldset>
     <label class="block text-sm font-medium max-md:hidden">
         {{ __('pos.payment_method') }}
-        <select id="pos-payment-method" wire:model="paymentMethod" class="field-touch mt-1">
+        <select id="pos-payment-method" wire:model.live="paymentMethod" class="field-touch mt-1">
                 <option value="cash">{{ __('pos.cash') }}</option>
                 <option value="card">{{ __('pos.card') }}</option>
                 <option value="mada">{{ __('pos.mada') }}</option>
                 <option value="other">{{ __('pos.other') }}</option>
             </select>
     </label>
+
+    @if ($paymentMethod === 'cash')
+        <div
+            class="rounded-xl border p-3 space-y-2.5 bg-[var(--app-surface)]"
+            style="border-color: var(--app-border)"
+            x-data="{
+                received: @entangle('amountReceived'),
+                total: {{ (float) $order->total_inc_vat }},
+                get parsed() {
+                    const n = parseFloat(this.received);
+                    return Number.isFinite(n) ? n : 0;
+                },
+                get change() {
+                    return Math.max(0, Math.round((this.parsed - this.total) * 100) / 100);
+                },
+                get shortBy() {
+                    return Math.max(0, Math.round((this.total - this.parsed) * 100) / 100);
+                }
+            }"
+            x-effect="total = {{ (float) $order->total_inc_vat }}"
+            data-testid="pos-cash-calculator"
+        >
+            <label class="block text-xs font-semibold text-[var(--app-muted)]">
+                Amount received (SAR)
+                <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    inputmode="decimal"
+                    x-model="received"
+                    placeholder="{{ number_format((float) $order->total_inc_vat, 2, '.', '') }}"
+                    class="field-touch mt-1 tabular-nums"
+                    data-testid="pos-amount-received"
+                >
+            </label>
+            <div class="flex flex-wrap gap-1.5" dir="ltr">
+                <button type="button" @click="received = total.toFixed(2)" class="rounded-lg border px-2 py-1 text-[11px] font-semibold text-[var(--app-text)] hover:bg-[var(--app-bg)] cursor-pointer" style="border-color: var(--app-border)">Exact</button>
+                @foreach ([10, 20, 50, 100] as $bill)
+                    <button type="button" @click="received = '{{ $bill }}'" class="rounded-lg border px-2 py-1 text-[11px] font-semibold tabular-nums text-[var(--app-text)] hover:bg-[var(--app-bg)] cursor-pointer" style="border-color: var(--app-border)">{{ $bill }}</button>
+                @endforeach
+            </div>
+            <div class="flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-bold tabular-nums" :class="parsed > 0 && parsed < total ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-200' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'">
+                <span x-text="parsed > 0 && parsed < total ? 'Short by' : 'Change to return'"></span>
+                <span dir="ltr" data-testid="pos-change-return" x-text="(parsed > 0 && parsed < total ? shortBy : change).toFixed(2) + ' SAR'">0.00 SAR</span>
+            </div>
+        </div>
+    @endif
     </div>
     <div class="space-y-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:border-t max-md:border-[var(--app-border)] max-md:bg-[var(--app-surface)] max-md:px-4 max-md:pt-3 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]" data-pos-cart-sheet-footer>
         <x-ui.livewire-action wire:click="pay" target="pay" loading="processing_payment" class="pos-pay-gradient min-h-14 w-full text-base" :disabled="$order->line_items === []">
