@@ -29,7 +29,6 @@ class StaffResetPasswordNotification extends Notification
     ]);
 
     return (new MailMessage)
-      ->bcc('healthy_brew@coffee-001.duckdns.org')
       ->subject(__('auth.reset_title'))
       ->line(__('auth.forgot_lead'))
       ->action(__('auth.reset_password'), $url)
