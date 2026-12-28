@@ -197,6 +197,7 @@
 
     @if ($paymentMethod === 'cash')
         <div
+            wire:key="pos-cash-calc-{{ number_format((float) $order->total_inc_vat, 2, '.', '') }}"
             class="rounded-xl border p-3 space-y-2.5 bg-[var(--app-surface)]"
             style="border-color: var(--app-border)"
             x-data="{
@@ -213,7 +214,6 @@
                     return Math.max(0, Math.round((this.total - this.parsed) * 100) / 100);
                 }
             }"
-            x-effect="total = {{ (float) $order->total_inc_vat }}"
             data-testid="pos-cash-calculator"
         >
             <label class="block text-xs font-semibold text-[var(--app-muted)]">
