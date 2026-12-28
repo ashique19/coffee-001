@@ -637,8 +637,8 @@
             </div>
             <div class="space-y-3">
                 @foreach($ingredientLines as $index => $line)
-                    <div class="flex flex-wrap items-end gap-2" wire:key="ing-line-{{ $index }}">
-                        <div class="min-w-0 flex-1">
+                    <div class="grid grid-cols-12 items-end gap-2 rounded-xl border p-2.5 sm:border-0 sm:p-0" style="border-color: var(--app-border)" wire:key="ing-line-{{ $index }}">
+                        <div class="col-span-12 sm:col-span-6">
                             <x-form.select :label="__('inventory.nav')" name="ingredientLines.{{ $index }}.ingredient_id" wire:model="ingredientLines.{{ $index }}.ingredient_id">
                                 <option value="">—</option>
                                 @foreach($ingredientOptions as $opt)
@@ -646,8 +646,12 @@
                                 @endforeach
                             </x-form.select>
                         </div>
-                        <x-form.input type="number" :label="__('inventory.quantity_per_unit')" name="ingredientLines.{{ $index }}.quantity_per_unit" wire:model="ingredientLines.{{ $index }}.quantity_per_unit" />
-                        <button type="button" class="tap-action-muted text-xs text-rose-600" wire:click="removeIngredientLine({{ $index }})">{{ __('catalog.delete') }}</button>
+                        <div class="col-span-8 sm:col-span-4">
+                            <x-form.input type="number" step="any" min="0" :label="__('inventory.quantity_per_unit')" name="ingredientLines.{{ $index }}.quantity_per_unit" wire:model="ingredientLines.{{ $index }}.quantity_per_unit" />
+                        </div>
+                        <div class="col-span-4 sm:col-span-2">
+                            <button type="button" class="tap-action-muted w-full text-xs text-rose-600" wire:click="removeIngredientLine({{ $index }})">{{ __('catalog.delete') }}</button>
+                        </div>
                     </div>
                 @endforeach
                 <button type="button" class="tap-action-muted text-sm" wire:click="addIngredientLine">{{ __('inventory.add') }}</button>
