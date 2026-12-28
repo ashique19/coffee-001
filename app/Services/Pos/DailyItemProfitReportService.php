@@ -57,6 +57,14 @@ class DailyItemProfitReportService
             }
         }
 
+        $productCosts = (Schema::hasTable('products') && Schema::hasColumn('products', 'cost_per_unit'))
+            ? \Illuminate\Support\Facades\DB::table('products')
+                ->whereNotNull('cost_per_unit')
+                ->pluck('cost_per_unit', 'id')
+                ->map(fn ($v) => (float) $v)
+                ->all()
+            : [];
+
         $unitCostCache = [];
         $byDay = [];
 
@@ -88,6 +96,10 @@ class DailyItemProfitReportService
                     if ($hasAnyModCost) {
                         $unitCost = $modCostSum;
                     }
+                }
+
+                if ($unitCost === null && $productId !== null && isset($productCosts[$productId])) {
+                    $unitCost = $productCosts[$productId];
                 }
 
                 if ($unitCost === null) {

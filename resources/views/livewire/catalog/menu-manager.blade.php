@@ -530,7 +530,7 @@
                             </span>
                         @endif
                     </div>
-                    <div @class(['grid gap-3', 'sm:grid-cols-3' => ! $hasSelectedModifiers, 'sm:grid-cols-2' => $hasSelectedModifiers])>
+                    <div @class(['grid gap-3', 'sm:grid-cols-2' => true])>
                         @if(! $hasSelectedModifiers)
                             <x-form.input
                                 type="number"
@@ -540,6 +540,15 @@
                                 name="productPriceInput"
                                 wire:model.live.debounce.250ms="productPriceInput"
                                 required
+                            />
+                            <x-form.input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                :label="__('Cost (SAR)')"
+                                name="productCostInput"
+                                wire:model="productCostInput"
+                                placeholder="Optional"
                             />
                         @endif
                         <x-form.input

@@ -23,6 +23,7 @@ class Product extends Model
         'description_bn',
         'image_url',
         'price_ex_vat',
+        'cost_per_unit',
         'vat_rate',
         'calories',
         'sort_order',
@@ -35,6 +36,7 @@ class Product extends Model
     {
         return [
             'price_ex_vat' => 'decimal:4',
+            'cost_per_unit' => 'decimal:4',
             'vat_rate' => 'decimal:2',
             'calories' => 'integer',
             'is_active' => 'boolean',

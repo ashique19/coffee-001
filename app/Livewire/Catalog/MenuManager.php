@@ -86,6 +86,8 @@ class MenuManager extends Component
 
     public string $productPriceInput = '';
 
+    public string $productCostInput = '';
+
     public bool $productPriceIncVat = true;
 
     public float $productVatRate = 15.0;
@@ -274,6 +276,9 @@ class MenuManager extends Component
                 '.',
                 ''
             );
+            $this->productCostInput = $product->cost_per_unit !== null
+                ? number_format((float) $product->cost_per_unit, 2, '.', '')
+                : '';
             $this->productItemType = $product->itemType()->value;
         }
     }
@@ -326,6 +331,7 @@ class MenuManager extends Component
             'productShowOnHomepage' => ['boolean'],
             'productShowOnMenu' => ['boolean'],
             'productModifierIds' => ['array'],
+            'productCostInput' => ['nullable', 'numeric', 'min:0'],
             'productItemType' => ['required', Rule::in(array_map(fn (ProductItemType $t) => $t->value, ProductItemType::cases()))],
         ];
 
@@ -387,6 +393,12 @@ class MenuManager extends Component
             'is_active' => $validated['productActive'],
             'item_type' => $validated['productItemType'],
         ];
+
+        if (\Illuminate\Support\Facades\Schema::hasColumn('products', 'cost_per_unit')) {
+            $payload['cost_per_unit'] = (! $hasModifiers && $validated['productCostInput'] !== null && $validated['productCostInput'] !== '')
+                ? (float) $validated['productCostInput']
+                : null;
+        }
 
         if (ProductStorefrontVisibility::columnsExist()) {
             $payload['show_on_homepage'] = $validated['productShowOnHomepage'];
@@ -749,6 +761,7 @@ class MenuManager extends Component
         $this->productImageUrl = '';
         $this->productImageUpload = null;
         $this->productPriceInput = '';
+        $this->productCostInput = '';
         $this->productPriceIncVat = true;
         $this->productVatRate = 15.0;
         $this->productCalories = '';
