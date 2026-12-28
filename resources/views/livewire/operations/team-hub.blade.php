@@ -169,7 +169,7 @@
                 @endif
                 <x-form.input :label="__('operations.name')" name="staffName" wire:model="staffName" required />
                 <x-form.input type="email" :label="__('operations.email')" name="staffEmail" wire:model="staffEmail" required />
-                <x-form.input type="password" :label="__('operations.password')" name="staffPassword" wire:model="staffPassword" hint="Minimum 8 characters" @if(!$editingStaffId) required @endif />
+                <x-form.input type="password" :label="__('operations.password')" name="staffPassword" wire:model="staffPassword" hint="Minimum 8 characters" :required="! $editingStaffId" />
                 <x-form.select :label="__('operations.branch_assign')" name="staffBranchId" wire:model="staffBranchId">
                     <option value="">{{ __('operations.no_branch') }}</option>
                     @foreach ($branches as $branch)
