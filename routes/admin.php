@@ -66,6 +66,8 @@ Route::prefix('admin')->middleware('auth:tenant')->group(function (): void {
     Route::middleware('reports.access')->group(function (): void {
         Route::get('/reports', OwnerAnalytics::class)->name('admin.reports');
         Route::get('/reports/export.csv', AnalyticsExportController::class)->name('admin.reports.export');
+        Route::get('/reports/item-breakdown.pdf', [\App\Http\Controllers\Admin\DailyItemReportExportController::class, 'pdf'])->name('admin.reports.item-breakdown.pdf');
+        Route::get('/reports/item-breakdown.xls', [\App\Http\Controllers\Admin\DailyItemReportExportController::class, 'excel'])->name('admin.reports.item-breakdown.excel');
         Route::get('/vat-returns', VatReturns::class)->name('admin.vat-returns');
         Route::get('/vat-returns/{periodKey}/pack.pdf', [VatReturnDownloadController::class, 'packPdf'])->name('admin.vat-returns.pack-pdf');
         Route::get('/vat-returns/{periodKey}/sales-register.csv', [VatReturnDownloadController::class, 'salesRegisterCsv'])->name('admin.vat-returns.sales-register-csv');

@@ -171,5 +171,19 @@ class InventoryCostAndDailyProfitTest extends TestCase
             ->assertSet('dateTo', now(config('app.timezone'))->subMonthNoOverflow()->endOfMonth()->toDateString())
             ->set('dateFrom', '2026-12-01')
             ->assertSet('preset', 'custom');
+
+        $today = now(config('app.timezone'))->toDateString();
+
+        $this->get(route('admin.reports.item-breakdown.excel', ['from' => $today, 'to' => $today]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.ms-excel; charset=UTF-8')
+            ->assertSee('Flat White')
+            ->assertSee('Period Cumulative Report');
+
+        $pdfResponse = $this->get(route('admin.reports.item-breakdown.pdf', ['from' => $today, 'to' => $today]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+
+        $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
     }
 }

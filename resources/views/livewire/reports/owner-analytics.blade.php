@@ -84,24 +84,48 @@
     </div>
 
     <section class="app-card mt-4 p-4">
-        <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h2 class="text-sm font-semibold uppercase tracking-wide text-[var(--app-muted)]">{{ __('Orders by Day — Item Breakdown') }}</h2>
                 <p class="text-xs text-[var(--app-muted)]">{{ __('Item quantity, revenue, ingredient cost, and profit per day.') }}</p>
             </div>
-            @if (count($dailyBreakdown['days']) > 0)
-                <div class="flex flex-wrap items-center gap-3 text-xs tabular-nums">
-                    <span class="text-[var(--app-muted)]">{{ __('Total Qty') }}: <strong class="text-[var(--app-text)]">{{ $dailyBreakdown['grand']['qty'] }}</strong></span>
-                    <span class="text-[var(--app-muted)]">{{ __('Revenue') }}: <strong class="text-[var(--app-text)]">{{ number_format($dailyBreakdown['grand']['revenue'], 2) }} SAR</strong></span>
-                    <span class="text-[var(--app-muted)]">{{ __('Cost') }}: <strong class="text-[var(--app-text)]">{{ number_format($dailyBreakdown['grand']['cost'], 2) }} SAR</strong></span>
-                    <span class="text-[var(--app-muted)]">{{ __('Profit') }}:
-                        <strong class="{{ $dailyBreakdown['grand']['profit'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
-                            {{ number_format($dailyBreakdown['grand']['profit'], 2) }} SAR
-                        </strong>
-                    </span>
-                </div>
-            @endif
+            <div class="flex flex-wrap items-center gap-2">
+                <a
+                    href="{{ route('admin.reports.item-breakdown.excel', [
+                        'from' => $dateFrom,
+                        'to' => $dateTo,
+                        'branch' => $branchId,
+                    ]) }}"
+                    class="tap-action-muted inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                    style="border-color: var(--app-border)"
+                >
+                    <span>{{ __('Download Excel') }}</span>
+                </a>
+                <a
+                    href="{{ route('admin.reports.item-breakdown.pdf', [
+                        'from' => $dateFrom,
+                        'to' => $dateTo,
+                        'branch' => $branchId,
+                    ]) }}"
+                    class="tap-action-muted inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                    style="border-color: var(--app-border)"
+                >
+                    <span>{{ __('Download PDF') }}</span>
+                </a>
+            </div>
         </div>
+        @if (count($dailyBreakdown['days']) > 0)
+            <div class="mt-2 flex flex-wrap items-center gap-3 text-xs tabular-nums">
+                <span class="text-[var(--app-muted)]">{{ __('Total Qty') }}: <strong class="text-[var(--app-text)]">{{ $dailyBreakdown['grand']['qty'] }}</strong></span>
+                <span class="text-[var(--app-muted)]">{{ __('Revenue') }}: <strong class="text-[var(--app-text)]">{{ number_format($dailyBreakdown['grand']['revenue'], 2) }} SAR</strong></span>
+                <span class="text-[var(--app-muted)]">{{ __('Cost') }}: <strong class="text-[var(--app-text)]">{{ number_format($dailyBreakdown['grand']['cost'], 2) }} SAR</strong></span>
+                <span class="text-[var(--app-muted)]">{{ __('Profit') }}:
+                    <strong class="{{ $dailyBreakdown['grand']['profit'] >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                        {{ number_format($dailyBreakdown['grand']['profit'], 2) }} SAR
+                    </strong>
+                </span>
+            </div>
+        @endif
 
         @if (count($dailyBreakdown['days']) === 0)
             <p class="mt-4 py-6 text-center text-sm text-[var(--app-muted)]">{{ __('No paid orders in the selected date range.') }}</p>
