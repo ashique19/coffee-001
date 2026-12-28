@@ -421,7 +421,7 @@ class TeamHub extends Component
         return [
             'staffName' => ['required', 'string', 'max:120'],
             'staffEmail' => FieldValidationRules::emailRequired(),
-            'staffPassword' => ['nullable', 'string', 'min:12'],
+            'staffPassword' => ['nullable', 'string', 'min:8'],
             'branchCode' => ['required', 'string', 'max:32'],
             'branchName' => ['required', 'string', 'max:160'],
             'openingFloat' => ['nullable', 'numeric', 'min:0'],

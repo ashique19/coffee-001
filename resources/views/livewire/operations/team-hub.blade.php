@@ -158,6 +158,15 @@
                 <button type="button" class="tap-action-muted h-8 w-8 rounded-full p-0 flex items-center justify-center text-sm font-bold" wire:click="$set('showStaffForm', false)" aria-label="{{ __('catalog.cancel') }}">✕</button>
             </div>
             <form class="mt-4 space-y-3" wire:submit="saveStaff">
+                @if ($errors->any())
+                    <div class="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200" role="alert">
+                        <ul class="list-disc ps-4 space-y-0.5">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 <x-form.input :label="__('operations.name')" name="staffName" wire:model="staffName" required />
                 <x-form.input type="email" :label="__('operations.email')" name="staffEmail" wire:model="staffEmail" required />
                 <x-form.input type="password" :label="__('operations.password')" name="staffPassword" wire:model="staffPassword" hint="Minimum 8 characters" @if(!$editingStaffId) required @endif />
