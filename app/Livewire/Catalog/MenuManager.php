@@ -107,6 +107,9 @@ class MenuManager extends Component
     /** @var array<int|string, string> */
     public array $productModifierPrices = [];
 
+    /** @var array<int, string> */
+    public array $productModifierCosts = [];
+
     public bool $showModifierForm = false;
 
     public ?int $editingModifierId = null;
@@ -250,6 +253,7 @@ class MenuManager extends Component
                 : true;
             $this->productModifierIds = $product->modifiers->pluck('id')->map(fn ($v) => (int) $v)->all();
             $this->productModifierPrices = [];
+            $this->productModifierCosts = [];
             foreach ($product->modifiers as $mod) {
                 $pivotEx = $mod->pivot?->price_ex_vat !== null
                     ? (float) $mod->pivot->price_ex_vat
@@ -260,6 +264,9 @@ class MenuManager extends Component
                     '.',
                     ''
                 );
+                $this->productModifierCosts[$mod->id] = $mod->pivot?->cost_per_unit !== null
+                    ? number_format((float) $mod->pivot->cost_per_unit, 2, '.', '')
+                    : '';
             }
             $this->productPriceInput = number_format(
                 VatPricing::incFromEx((float) $product->price_ex_vat, $this->productVatRate),
@@ -324,6 +331,7 @@ class MenuManager extends Component
 
         foreach ($selectedModIds as $modId) {
             $rules["productModifierPrices.{$modId}"] = ['required', 'numeric', 'min:0'];
+            $rules["productModifierCosts.{$modId}"] = ['nullable', 'numeric', 'min:0'];
         }
 
         $validated = $this->validate($rules);
@@ -345,13 +353,19 @@ class MenuManager extends Component
 
         $vatRate = (float) $validated['productVatRate'];
         $syncData = [];
+        $hasModifierCostCol = \Illuminate\Support\Facades\Schema::hasColumn('product_product_modifier', 'cost_per_unit');
 
         if ($hasModifiers) {
             $exPrices = [];
             foreach ($selectedModIds as $modId) {
                 $raw = (float) ($this->productModifierPrices[$modId] ?? 0);
                 $modEx = $this->productPriceIncVat ? VatPricing::exFromInc($raw, $vatRate) : $raw;
-                $syncData[$modId] = ['price_ex_vat' => $modEx];
+                $pivotRow = ['price_ex_vat' => $modEx];
+                if ($hasModifierCostCol) {
+                    $rawCost = $this->productModifierCosts[$modId] ?? null;
+                    $pivotRow['cost_per_unit'] = ($rawCost !== null && $rawCost !== '') ? (float) $rawCost : null;
+                }
+                $syncData[$modId] = $pivotRow;
                 $exPrices[] = $modEx;
             }
             $priceEx = min($exPrices);
@@ -744,6 +758,7 @@ class MenuManager extends Component
         $this->productItemType = ProductItemType::Item->value;
         $this->productModifierIds = [];
         $this->productModifierPrices = [];
+        $this->productModifierCosts = [];
     }
 
     private function resetModifierForm(): void

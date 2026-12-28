@@ -186,4 +186,81 @@ class InventoryCostAndDailyProfitTest extends TestCase
 
         $this->assertStringStartsWith('%PDF-', $pdfResponse->getContent());
     }
+
+    public function test_modifier_cost_overrides_bom_cost_in_daily_profit_report(): void
+    {
+        [, $branch, $user] = $this->seedAdmin();
+
+        $category = ProductCategory::query()->create([
+            'name_en' => 'Coffee',
+            'is_active' => true,
+        ]);
+
+        $product = Product::query()->create([
+            'category_id' => $category->id,
+            'name_en' => 'Iced Latte',
+            'price_ex_vat' => 10.0,
+            'vat_rate' => 15.0,
+            'is_active' => true,
+        ]);
+
+        $small = \App\Models\ProductModifier::query()->create([
+            'name_en' => 'Small',
+            'price_ex_vat' => 0,
+            'is_active' => true,
+        ]);
+
+        $large = \App\Models\ProductModifier::query()->create([
+            'name_en' => 'Large',
+            'price_ex_vat' => 0,
+            'is_active' => true,
+        ]);
+
+        $product->modifiers()->sync([
+            $small->id => ['price_ex_vat' => 10.0, 'cost_per_unit' => 2.50],
+            $large->id => ['price_ex_vat' => 16.0, 'cost_per_unit' => 4.50],
+        ]);
+
+        $paidAt = now(config('app.timezone'))->setTime(14, 0);
+
+        PosOrder::query()->create([
+            'branch_id' => $branch->id,
+            'staff_user_id' => $user->id,
+            'order_number' => '261228-002',
+            'status' => PosOrderStatus::Paid,
+            'payment_method' => 'cash',
+            'subtotal_ex_vat' => 26.00,
+            'vat_total' => 3.90,
+            'total_inc_vat' => 29.90,
+            'paid_at' => $paidAt,
+            'line_items' => [
+                [
+                    'product_id' => $product->id,
+                    'modifier_ids' => [$small->id],
+                    'name' => 'Iced Latte (Small)',
+                    'quantity' => 1,
+                    'unit_price_ex_vat' => 10.0,
+                    'vat_rate' => 15.0,
+                ],
+                [
+                    'product_id' => $product->id,
+                    'modifier_ids' => [$large->id],
+                    'name' => 'Iced Latte (Large)',
+                    'quantity' => 1,
+                    'unit_price_ex_vat' => 16.0,
+                    'vat_rate' => 15.0,
+                ],
+            ],
+        ]);
+
+        $this->actingAs($user, 'tenant');
+
+        Livewire::test(OwnerAnalytics::class)
+            ->assertSee('Iced Latte (Small)')
+            ->assertSee('2.50')
+            ->assertSee('Iced Latte (Large)')
+            ->assertSee('4.50')
+            ->assertSee('7.00')  // Total cost (2.50 + 4.50)
+            ->assertSee('22.90'); // Total profit (29.90 - 7.00)
+    }
 }

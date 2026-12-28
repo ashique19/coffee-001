@@ -595,7 +595,7 @@
                                         </span>
                                     </label>
                                     @if($isModSelected)
-                                        <div class="mt-2.5 border-t pt-2.5" style="border-color: var(--app-border)">
+                                        <div class="mt-2.5 grid grid-cols-2 gap-2 border-t pt-2.5" style="border-color: var(--app-border)">
                                             <x-form.input
                                                 type="number"
                                                 step="0.01"
@@ -605,6 +605,15 @@
                                                 wire:model="productModifierPrices.{{ $mod->id }}"
                                                 placeholder="0.00"
                                                 required
+                                            />
+                                            <x-form.input
+                                                type="number"
+                                                step="0.01"
+                                                min="0"
+                                                :label="__('Cost (SAR)')"
+                                                name="productModifierCosts.{{ $mod->id }}"
+                                                wire:model="productModifierCosts.{{ $mod->id }}"
+                                                placeholder="Optional"
                                             />
                                         </div>
                                     @endif

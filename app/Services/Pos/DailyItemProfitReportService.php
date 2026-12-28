@@ -46,6 +46,17 @@ class DailyItemProfitReportService
             ? Ingredient::query()->pluck('cost_per_unit', 'id')->map(fn ($v) => (float) $v)->all()
             : [];
 
+        $modifierCosts = [];
+        if (Schema::hasTable('product_product_modifier') && Schema::hasColumn('product_product_modifier', 'cost_per_unit')) {
+            $rows = \Illuminate\Support\Facades\DB::table('product_product_modifier')
+                ->whereNotNull('cost_per_unit')
+                ->get(['product_id', 'product_modifier_id', 'cost_per_unit']);
+
+            foreach ($rows as $r) {
+                $modifierCosts[(int) $r->product_id][(int) $r->product_modifier_id] = (float) $r->cost_per_unit;
+            }
+        }
+
         $unitCostCache = [];
         $byDay = [];
 
@@ -55,6 +66,7 @@ class DailyItemProfitReportService
 
             foreach ($order->line_items ?? [] as $line) {
                 $productId = isset($line['product_id']) ? (int) $line['product_id'] : null;
+                $modifierIds = array_values(array_map('intval', $line['modifier_ids'] ?? []));
                 $name = (string) ($line['name'] ?? 'Item');
                 $qty = (int) ($line['quantity'] ?? 1);
                 $unitEx = (float) ($line['unit_price_ex_vat'] ?? 0);
@@ -63,18 +75,35 @@ class DailyItemProfitReportService
                 $amounts = VatPricing::lineAmountsFromUnitEx($unitEx, $qty, $vatRate);
                 $revenue = (float) $amounts['line_inc'];
 
-                $unitCost = 0.0;
-                if ($productId !== null) {
-                    if (! array_key_exists($productId, $unitCostCache)) {
-                        $bom = $this->stock->billOfMaterials($productId);
-                        $sum = 0.0;
-                        foreach ($bom as $bomLine) {
-                            $ingId = (int) $bomLine['ingredient_id'];
-                            $sum += (float) $bomLine['quantity_per_unit'] * ($ingredientCosts[$ingId] ?? 0.0);
+                $unitCost = null;
+                if ($productId !== null && $modifierIds !== []) {
+                    $modCostSum = 0.0;
+                    $hasAnyModCost = false;
+                    foreach ($modifierIds as $modId) {
+                        if (isset($modifierCosts[$productId][$modId])) {
+                            $modCostSum += $modifierCosts[$productId][$modId];
+                            $hasAnyModCost = true;
                         }
-                        $unitCostCache[$productId] = $sum;
                     }
-                    $unitCost = $unitCostCache[$productId];
+                    if ($hasAnyModCost) {
+                        $unitCost = $modCostSum;
+                    }
+                }
+
+                if ($unitCost === null) {
+                    $unitCost = 0.0;
+                    if ($productId !== null) {
+                        if (! array_key_exists($productId, $unitCostCache)) {
+                            $bom = $this->stock->billOfMaterials($productId);
+                            $sum = 0.0;
+                            foreach ($bom as $bomLine) {
+                                $ingId = (int) $bomLine['ingredient_id'];
+                                $sum += (float) $bomLine['quantity_per_unit'] * ($ingredientCosts[$ingId] ?? 0.0);
+                            }
+                            $unitCostCache[$productId] = $sum;
+                        }
+                        $unitCost = $unitCostCache[$productId];
+                    }
                 }
 
                 $cost = $unitCost * $qty;
