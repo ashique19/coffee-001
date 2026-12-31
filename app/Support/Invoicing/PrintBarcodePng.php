@@ -73,7 +73,6 @@ final class PrintBarcodePng
             ob_start();
             imagepng($img);
             $png = ob_get_clean();
-            imagedestroy($img);
 
             if (is_string($png) && $png !== '') {
                 return 'data:image/png;base64,'.base64_encode($png);
