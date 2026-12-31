@@ -117,7 +117,8 @@ final class InvoiceCashReceiptView
             'branch_name' => $branchName,
             'customer_name' => $customerName !== '' ? $customerName : null,
             'customer_phone' => $customerPhone !== '' ? $customerPhone : null,
-            'barcode_value' => (string) ($t['document_number'] ?? ''),
+            'barcode_value' => $barcodeValue = (string) ($t['document_number'] ?? ''),
+            'barcode_png' => PrintBarcodePng::dataUri($barcodeValue),
         ];
     }
 

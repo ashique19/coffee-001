@@ -252,7 +252,11 @@
         <div class="invoice-cash80__thanks">Thank you for shopping</div>
         <div class="invoice-cash80__thanks invoice-print-ar" dir="rtl">شكراً لتسوقكم</div>
         @if ($cash['barcode_value'] !== '')
-            <svg id="receipt-barcode" class="invoice-cash80__barcode" data-value="{{ $cash['barcode_value'] }}" role="img" aria-label="{{ $cash['barcode_value'] }}"></svg>
+            @if (filled($cash['barcode_png'] ?? null))
+                <img src="{{ $cash['barcode_png'] }}" alt="{{ $cash['barcode_value'] }}" class="invoice-cash80__barcode" style="display:block;margin:4px auto 0;max-width:100%;height:42px;">
+            @else
+                <svg id="receipt-barcode" class="invoice-cash80__barcode" data-value="{{ $cash['barcode_value'] }}" role="img" aria-label="{{ $cash['barcode_value'] }}"></svg>
+            @endif
         @endif
     </footer>
 </div>
