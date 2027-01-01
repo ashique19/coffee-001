@@ -3,6 +3,7 @@
 namespace App\Support\Invoicing;
 
 use App\Enums\InvoiceDocumentType;
+use App\Models\BusinessSetting;
 
 final class DocumentPrintTitles
 {
@@ -11,15 +12,57 @@ final class DocumentPrintTitles
      */
     public static function forContext(array $t): array
     {
-        $kind = (string) ($t['document_kind'] ?? 'invoice');
         $simplified = (bool) ($t['is_simplified'] ?? false);
         $noteUsesSimplified = (bool) ($t['note_uses_simplified'] ?? false);
+        $zatcaEnabled = array_key_exists('zatca_enabled', $t)
+            ? (bool) $t['zatca_enabled']
+            : BusinessSetting::singleton()->invoicingIntegrationEnabled();
 
-$docType = (string) ($t['invoice_document_type'] ?? '');
+        $docType = (string) ($t['invoice_document_type'] ?? '');
         if ($docType === '') {
             $docType = $simplified
                 ? InvoiceDocumentType::Simplified->value
                 : InvoiceDocumentType::Standard->value;
+        }
+
+        if (! $zatcaEnabled) {
+            return match ($docType) {
+                InvoiceDocumentType::Simplified->value => [
+                    'en' => 'Simplified Invoice',
+                    'ar' => 'فاتورة مبسطة',
+                ],
+                InvoiceDocumentType::Standard->value => [
+                    'en' => 'Standard Invoice',
+                    'ar' => 'فاتورة قياسية',
+                ],
+                InvoiceDocumentType::CreditNote->value => $noteUsesSimplified
+                    ? [
+                        'en' => 'Simplified Credit Note',
+                        'ar' => 'إشعار دائن مبسط',
+                    ]
+                    : [
+                        'en' => 'Credit Note',
+                        'ar' => 'إشعار دائن',
+                    ],
+                InvoiceDocumentType::DebitNote->value => $noteUsesSimplified
+                    ? [
+                        'en' => 'Simplified Debit Note',
+                        'ar' => 'إشعار مدين مبسط',
+                    ]
+                    : [
+                        'en' => 'Debit Note',
+                        'ar' => 'إشعار مدين',
+                    ],
+                default => $simplified
+                    ? [
+                        'en' => 'Simplified Invoice',
+                        'ar' => 'فاتورة مبسطة',
+                    ]
+                    : [
+                        'en' => 'Standard Invoice',
+                        'ar' => 'فاتورة قياسية',
+                    ],
+            };
         }
 
         return match ($docType) {

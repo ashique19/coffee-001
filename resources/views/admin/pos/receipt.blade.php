@@ -18,12 +18,9 @@
     $newOrderUrl = route('admin.pos.terminal', [ $order->branch_id]);
     $historyUrl = route('admin.pos.history', [ $order->branch_id]);
     $t = $thermal;
-    $invoiceTitleEn = $t['is_simplified']
-        ? __('pos.receipt_title_simplified_en')
-        : __('pos.receipt_title_standard_en');
-    $invoiceTitleAr = $t['is_simplified']
-        ? __('pos.receipt_title_simplified_ar')
-        : __('pos.receipt_title_standard_ar');
+    $resolvedTitles = \App\Support\Invoicing\DocumentPrintTitles::forContext($t);
+    $invoiceTitleEn = $resolvedTitles['en'];
+    $invoiceTitleAr = $resolvedTitles['ar'];
 @endphp
 
 <x-layouts.pos :branch="$branch">

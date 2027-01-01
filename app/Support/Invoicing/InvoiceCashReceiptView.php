@@ -129,6 +129,13 @@ final class InvoiceCashReceiptView
     public static function titles(array $t): array
     {
         $titles = DocumentPrintTitles::forContext($t);
+        $zatcaEnabled = array_key_exists('zatca_enabled', $t)
+            ? (bool) $t['zatca_enabled']
+            : \App\Models\BusinessSetting::singleton()->invoicingIntegrationEnabled();
+
+        if (! $zatcaEnabled) {
+            return $titles;
+        }
 
         return [
             'en' => trans('pos.receipt_title_'.self::titleKey($t).'_en', [], 'en') ?: $titles['en'],
